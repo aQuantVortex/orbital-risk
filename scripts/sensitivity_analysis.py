@@ -1,31 +1,5 @@
 #!/usr/bin/env python3
-"""
-Sensitivity analysis.
-
-A result that moves when an arbitrary choice moves was never a result. This
-script varies every discretionary parameter in the pipeline and reports
-whether the conclusions hold.
-
-Three families of choice are tested:
-
-  1. Shell boundaries      -- where the altitude bins are drawn
-  2. Study window          -- when the modelling period starts
-  3. Population subsets    -- launch era, altitude range, size, and
-                              excluding gradual wind-downs
-
-Detector thresholds (drop ratio, quiet period, baseline window) are NOT
-varied here: the population verdicts were computed at the data source, so
-re-running the detector at other thresholds needs a fresh pull. The
-detector's own robustness is covered by tests/test_detection.py
-(cessation timing, noise, maintenance rate) and by the 4/4 validation.
-
-The headline claim under test is the density null: that debris density does
-not predict end-of-maintenance. A null is only interesting if it is robust,
-so the burden here is to try hard to break it.
-
-Run:
-    python scripts/sensitivity_analysis.py
-"""
+"""Refit the adjusted Cox model across shell, window and population choices."""
 
 import sys
 import warnings
@@ -80,6 +54,8 @@ def fit_once(summary, density, solar, label, **panel_kwargs):
         "satellites": panel["norad_id"].nunique(),
         "events": int(panel["event"].sum()),
         "hr_density": row["exp(coef)"],
+        "hr_lower": row["exp(coef) lower 95%"],
+        "hr_upper": row["exp(coef) upper 95%"],
         "p_density": row["p"],
         "concordance": evaluate_cox(model, panel, covariates=COVARIATES),
         "note": "",
@@ -101,12 +77,7 @@ def rebin_shells(summary, edges):
 
 
 def rebin_density(density, edges, original_edges):
-    """
-    Re-aggregate the density panel onto new shell boundaries.
-
-    Densities are per km of altitude, so re-binning is an exposure-weighted
-    average of the original bins that overlap each new bin.
-    """
+    """Re-aggregate the density panel onto new shell boundaries."""
     rows = []
     orig = [
         (lo, hi, f"{lo}-{hi}km")
@@ -232,7 +203,15 @@ def main():
         sig = fitted[fitted["p_density"] < 0.05]
         print(f"\n  Density IS significant in {len(sig)} configuration(s):")
         print(sig[["configuration", "hr_density", "p_density"]].to_string(index=False))
-        print("\n  The null is therefore NOT robust. Report this prominently.")
+        harmful = sig[sig["hr_density"] > 1]
+        expected = 0.05 * len(fitted)
+        print(f"\n  With {len(fitted)} tests at alpha 0.05, about {expected:.1f} false "
+              f"positive(s) are expected by chance alone.")
+        if len(harmful) == 0:
+            print("  None of the significant results points the hypothesised way")
+            print("  (HR > 1, density raising risk). The hypothesis is not supported.")
+        else:
+            print(f"  {len(harmful)} configuration(s) show density raising risk. Report this.")
 
     frame.to_csv(PROC / "sensitivity_analysis.csv", index=False)
     print(f"\n  Written to {PROC / 'sensitivity_analysis.csv'}")
@@ -265,7 +244,7 @@ def main():
                label="p = 0.05")
     ax.set_xlabel("Events available in that configuration")
     ax.set_ylabel("p-value for density")
-    ax.set_title("No configuration approaches significance", fontsize=11, loc="left")
+    ax.set_title("Density p-value in each configuration (1 of 16 below 0.05, HR < 1)", fontsize=11, loc="left")
     ax.set_ylim(0, 1)
     ax.grid(alpha=0.25)
     ax.legend(fontsize=8)

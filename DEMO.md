@@ -151,29 +151,27 @@ python scripts/run_full_analysis.py
 **Output, in order:**
 - Population: 535 satellites, verdict breakdown
 - Survival panel: 12,793 rows, 264 satellites, 83 events, 20.8 events per covariate
-- Cox table — all four covariates, none significant
-- Concordance 0.676 fit, 0.562 test
-- PH assumption violated for solar flux
+- Cox table: density not significant; F10.7, age and altitude significant
+- Concordance 0.713 fit, 0.515 test
+- PH assumption violated for F10.7 and age
+- Density with and without adjustment: 1.035 (p = 0.003) alone, 0.998 (p = 0.90) with altitude
 - Weibull shape ρ = 2.48
-- Logistic baseline, and the head-to-head: **Cox loses, 0.676 vs 0.696**
+- Logistic baseline 0.696 against Cox 0.713
 - Pricing table per shell
-- Weibull calibration check, 2–7× off
+- Weibull calibration check, 2.3–7.2× off
 
-**Say, when the Cox table appears:** "This is the headline and it's a null.
-Debris density has a hazard ratio of 1.002 with p = 0.49. Nothing is
-significant. The hypothesis this project was built to test is not supported."
+**Say, at the density lines:** "On its own, density does predict end of
+maintenance: hazard ratio 1.035, p = 0.003. Add altitude and it drops to
+0.998, p = 0.90. Density and altitude are correlated at minus 0.68: the
+crowded shells are the low ones, and low orbits burn more fuel against drag."
 
-**Say, at the baseline comparison:** "I report this rather than hide it. On
-ranking, the simple logistic regression beats Cox. Survival analysis still
-earns its place — it's what handles the 68.6% censoring and what makes a
-time-varying covariate expressible — but on ranking alone the complexity
-didn't pay."
+**Say, at the baseline comparison:** "Cox edges the logistic baseline, 0.713
+to 0.696. That's a small margin. On post-2020 data it falls to 0.515, which I
+report: the environment changed after 2020."
 
-**Say, at the pricing table:** "Every shell prices below the market's 8.5%
-midpoint. I expected to find crowded orbits under-charged; the data says the
-market is conservative. And notice the ordering doesn't track density — the
-densest shell, 700–800 km at 24.1 objects per km, prices near the bottom.
-That's the null showing up directly in the rates."
+**Say, at the pricing table:** "The densest shell, 700–800 km at 24.1 objects
+per km, prices at 3.5%, near the bottom. The ordering follows altitude, not
+density."
 
 ---
 
@@ -186,16 +184,15 @@ python scripts/sensitivity_analysis.py
 **Output:** 16 configurations, then
 
 ```
-  Hazard ratio range:         0.9976 to 1.0033
-  Smallest p-value for density: 0.360
-  Significant at p<0.05:      0 of 16
+  Hazard ratio range:         0.9456 to 1.0065
+  Smallest p-value for density: 0.027
+  Significant at p<0.05:      1 of 16
 ```
 
-**Say:** "The obvious attack on a null is that I'd have found something with
-different bins. So I tried sixteen ways — five shell binnings including ±50 km
-shifts, four study windows, seven population subsets. The hazard ratio never
-leaves the third decimal place and the smallest p-value anywhere is 0.360.
-This is a real null, not low power."
+**Say:** "Sixteen refits of the adjusted model: different shell edges, start
+years and subsets. One comes out significant, but with a hazard ratio below 1,
+the opposite of the hypothesis, and with sixteen tests about one false
+positive is expected anyway."
 
 ---
 
@@ -205,9 +202,9 @@ This is a real null, not low power."
 python scripts/pipeline_smoke_test.py
 ```
 
-**Say:** "Every number here is synthetic and the figure says so. It exists to
-verify the chain before spending API quota — and it's where I caught two bugs
-that would have produced believable but wrong results on real data."
+**Say:** "I planted a density effect in synthetic satellites and the pipeline
+recovers it: hazard ratio 1.40, p = 0.003. This test is also what caught the
+ridge penalty that had been shrinking every coefficient."
 
 ---
 
@@ -244,9 +241,8 @@ path on four satellites if they want to see it.
 
 ## The closing line
 
-> The hypothesis wasn't supported, and I tried sixteen ways to break that
-> null. But the method validated itself a different way: the failure rate it
-> produces, 2.59% per satellite-year, lands inside the 1–3% band of published
-> insurance loss rates — and there is no insurance data anywhere in the
-> pipeline. The honest finding is that the market's flat rate is conservative
-> rather than coarse, which is the opposite of what I set out to show.
+> Crowded orbits do lose satellites faster, but not because they are crowded.
+> They are low, and low orbits cost more fuel to hold. Once altitude is in the
+> model, debris density adds nothing, and that holds across sixteen refits.
+> If insurers want to price the orbit, altitude and the solar cycle are the
+> variables to price on.

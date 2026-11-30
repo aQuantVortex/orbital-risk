@@ -208,7 +208,7 @@ Estimation is by partial likelihood, in which `h₀` cancels. Censored satellite
 
 Fitted with `CoxTimeVaryingFitter`, which accepts the counting-process form. Plain `CoxPHFitter` takes one row per subject and cannot support time-varying covariates.
 
-Ridge penalisation (default 0.1) is applied, since the event count is modest relative to covariate count.
+The model is fitted unpenalised. With 20.8 events per covariate there is no instability to regularise, and a ridge penalty on unstandardised covariates was found to shrink the coefficients almost to zero.
 
 ### Assumption testing
 
@@ -256,7 +256,7 @@ The conditioning matters: a policy is priced on a satellite that has already sur
 
 Premium = expected loss × (1 + risk loading). The loading exists because space losses are **severe and correlated**: one fragmentation event damages many satellites simultaneously, so an insurer's variance far exceeds what independence would imply. That correlation is why capacity leaves the market after a bad year.
 
-Comparison is against a flat 8.5%, the midpoint of the 5–12% band quoted in broker market reports.
+Comparison is against a flat 8.5% launch-phase benchmark and against annual in-orbit renewal rates of about 1.2% (see the report for sources).
 
 ---
 

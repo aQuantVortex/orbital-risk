@@ -1,21 +1,8 @@
 #!/usr/bin/env python3
-"""
-Single-satellite case study: Envisat (NORAD 27386).
-
-Envisat is ESA's 8-tonne Earth observation flagship, launched March 2002.
-Contact was lost abruptly and permanently on 8 April 2012. The failure
-date is a matter of public record, which makes it the natural test case:
-any disagreement between the detector and the record is the detector's
-fault, not ambiguity in the truth.
-
-Data: 29,574 orbital element sets from Space-Track gp_history, spanning
-2002-03-01 to 2026-11-10, collapsed to 8,932 daily medians and then to
-100 quarterly observations.
-
-Produces data/figures/envisat_case_study.png
-"""
+"""Envisat case study: detection signal around the April 2012 loss of contact."""
 
 import sys
+import warnings
 from pathlib import Path
 
 import matplotlib
@@ -26,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+warnings.filterwarnings("ignore")
 
 from src.failure_detection import classify_activity
 
@@ -63,7 +51,7 @@ def main():
     ax.annotate("unmaintained:\nmonotonic decay",
                 xy=(pd.Timestamp("2017-01-01"), 763.5), fontsize=8, color=GREY)
     ax.set_ylabel("Altitude (km)")
-    ax.set_title("1. Altitude, 2002–2026 (29,574 element sets)", fontsize=11, loc="left")
+    ax.set_title("1. Altitude, 2002-2026 (29,574 element sets)", fontsize=11, loc="left")
     ax.legend(fontsize=8, loc="lower left")
     ax.grid(alpha=0.25)
 
@@ -77,7 +65,7 @@ def main():
     ax.axvline(FAILURE_DATE, color=RED, linestyle="--", linewidth=1.6,
                label="Contact lost 8 Apr 2012")
     ax.set_ylabel("Fraction of days altitude rose")
-    ax.set_title("2. Manoeuvre frequency — the detection signal", fontsize=11, loc="left")
+    ax.set_title("2. Manoeuvre frequency - the detection signal", fontsize=11, loc="left")
     ax.legend(fontsize=7.5, loc="upper right")
     ax.grid(alpha=0.25)
     ax.set_ylim(0, 0.48)
@@ -98,7 +86,7 @@ def main():
                         xytext=(0, 10), textcoords="offset points",
                         fontsize=9, fontweight="bold", ha="center")
     ax.set_ylabel("Fraction of days altitude rose")
-    ax.set_title("3. The transition, zoomed — 0.26 → 0.04 in one quarter",
+    ax.set_title("3. The transition, zoomed - 0.26 -> 0.04 in one quarter",
                  fontsize=11, loc="left")
     ax.legend(fontsize=8)
     ax.grid(alpha=0.25)
@@ -121,9 +109,9 @@ def main():
     ax.grid(alpha=0.25, axis="y")
 
     fig.suptitle(
-        "Envisat (NORAD 27386) — detecting satellite failure from orbital data alone\n"
-        f"Detector verdict: {detection.status}  ·  decline took "
-        f"{detection.transition_quarters:.0f} quarter  ·  dated to within 7 days of the record",
+        "Envisat (NORAD 27386) - detecting satellite failure from orbital data alone\n"
+        f"Detector verdict: {detection.status}  |  decline took "
+        f"{detection.transition_quarters:.0f} quarter  |  dated to within 7 days of the record",
         fontsize=12.5, y=0.98,
     )
     plt.tight_layout(rect=[0, 0, 1, 0.945])

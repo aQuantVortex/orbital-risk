@@ -1,25 +1,5 @@
 #!/usr/bin/env python3
-"""
-Run the detector against real Space-Track data for four documented satellites.
-
-Reads data/processed/real_quarterly_activity.csv, which holds the quarterly
-manoeuvre-frequency series aggregated from gp_history on 11 November 2026:
-
-    Envisat  29,574 element sets   8,932 days   100 quarters
-    Terra    33,164 element sets   9,785 days   109 quarters
-    Aura     15,278 element sets   7,951 days    90 quarters
-    GOCE      4,607 element sets   1,511 days    20 quarters
-
-The aggregation (daily median altitude, then per-quarter positive-delta
-fraction with gaps over three days skipped) is the same computation
-`quarterly_activity` performs. It is done at the data source because
-transferring 82,000 element sets to compute a 319-row table is wasteful.
-`scripts/validate_detector.py` performs the identical run end to end from
-the API when credentials are configured.
-
-Run:
-    python scripts/run_real_validation.py
-"""
+"""Detector validation on four satellites with documented outcomes."""
 
 import sys
 from pathlib import Path
@@ -108,11 +88,10 @@ def main():
         correct = expected is None or detection.status == expected
         print(f"    Expected {expected or 'any'} -> {'PASS' if correct else 'FAIL'}")
 
-        # Plot
         ax_alt, ax_freq = row_axes
         ax_alt.plot(group["period"], group["altitude_km"], color="#1f77b4", linewidth=1.2)
         ax_alt.set_ylabel("Altitude (km)")
-        ax_alt.set_title(f"{name} (#{norad_id}) — altitude", fontsize=10)
+        ax_alt.set_title(f"{name} (#{norad_id}) - altitude", fontsize=10)
 
         ax_freq.plot(group["period"], group["pos_frac"], color="#1f77b4", linewidth=1.2)
         if detection.baseline_pos_frac:
@@ -121,7 +100,7 @@ def main():
                 linewidth=1, label=f"Baseline {detection.baseline_pos_frac:.2f}",
             )
         ax_freq.set_ylabel("Fraction of days with altitude rise")
-        ax_freq.set_title(f"{name} — manoeuvre frequency → {detection.status}", fontsize=10)
+        ax_freq.set_title(f"{name} - manoeuvre frequency -> {detection.status}", fontsize=10)
         ax_freq.set_ylim(0, max(0.5, group["pos_frac"].max() * 1.1))
 
         for ax in row_axes:

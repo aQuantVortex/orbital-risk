@@ -1,16 +1,4 @@
-"""
-Build the survival panel.
-
-Output is one row per satellite per observation period, in counting-process
-format: (t_start, t_stop, event]. This is what lets the Cox model use
-time-varying covariates -- debris density around a satellite launched in
-2012 is not what it was at launch, and freezing it to a single value
-discards the variable the study is about.
-
-Satellites still operating at the end of the window are right-censored:
-their last row carries event = 0, recording that they survived at least
-that long rather than that they never fail.
-"""
+"""Counting-process panel built from raw element-set histories."""
 
 import logging
 
@@ -31,33 +19,7 @@ def build_panel(
     freq="Q",
     study_end=None,
 ):
-    """
-    Assemble the modelling table.
-
-    Parameters
-    ----------
-    histories : DataFrame
-        Weekly element sets for the population.
-    detections : DataFrame
-        Output of failure_detection.detect_population.
-    density_panel : DataFrame
-        Output of features.build_density_panel (period, shell, density).
-    solar_flux : DataFrame, optional
-        Columns: date, f107. Joined on period.
-    satcat : DataFrame, optional
-        Static metadata: NORAD_CAT_ID, LAUNCH, OBJECT_TYPE, RCS_SIZE.
-    freq : str
-        Observation period. Quarterly keeps the table manageable while
-        staying far finer than the timescale on which hazard changes.
-    study_end : Timestamp, optional
-        Censoring date. Defaults to the latest epoch in the data.
-
-    Returns
-    -------
-    DataFrame with columns:
-        norad_id, t_start, t_stop, event, shell, altitude_km,
-        density, f107, age_years, mass_class, inclination_band
-    """
+    """Assemble the modelling table."""
     frame = add_geometry(histories).dropna(subset=["altitude_km", "EPOCH"])
     frame["period"] = frame["EPOCH"].dt.to_period(freq).dt.to_timestamp()
 

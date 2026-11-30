@@ -1,0 +1,48 @@
+
+--- Envisat (#27386) ---
+    ESA Earth observation. Abrupt, permanent contact loss.
+    100 quarters, 2002-01-01 to 2026-10-01
+    Status: failed_abrupt (abrupt_cessation)
+    Baseline manoeuvre frequency: 0.212
+    Final manoeuvre frequency:    0.000
+    Decline took 1 quarters
+    Detected cessation: 2012-04-01
+    Error vs documented (2012-04-08): -7 days
+    Expected failed_abrupt -> PASS
+
+--- Terra (#25994) ---
+    NASA EOS. Operational in 2026; orbit maintenance ended ~2020. Must NOT be called a failure.
+    109 quarters, 1999-10-01 to 2026-10-01
+    Status: maintenance_ended_gradual (gradual_wind_down)
+    Baseline manoeuvre frequency: 0.089
+    Final manoeuvre frequency:    0.000
+    Decline took 8 quarters
+    Detected cessation: 2022-07-01
+    Expected maintenance_ended_gradual -> PASS
+
+--- Aura (#28376) ---
+    NASA EOS. Operational control case.
+    90 quarters, 2004-07-01 to 2026-10-01
+    Status: maintenance_ended_gradual (gradual_wind_down)
+    Baseline manoeuvre frequency: 0.072
+    Final manoeuvre frequency:    0.000
+    Decline took 6 quarters
+    Detected cessation: 2023-04-01
+    Expected any -> PASS
+
+--- GOCE (#34602) ---
+    Continuous ion thrust at ~255 km, below the altitude floor.
+    20 quarters, 2009-01-01 to 2013-10-01
+    Status: abstain (below_min_altitude)
+    Expected abstain -> PASS
+
+========================================================================
+   name                    status                  expected  error_days  correct
+Envisat             failed_abrupt             failed_abrupt        -7.0     True
+  Terra maintenance_ended_gradual maintenance_ended_gradual         NaN     True
+   Aura maintenance_ended_gradual                      None         NaN     True
+   GOCE                   abstain                   abstain         NaN     True
+
+Correct: 4/4
+Figure:  data/figures/detector_validation.png
+========================================================================

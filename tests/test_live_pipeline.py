@@ -1,12 +1,4 @@
-"""
-Tests for the single-satellite live path: CelesTrak parsing, history
-loading, and the detector-vs-CelesTrak cross-check.
-
-The CelesTrak fixtures are real responses captured on 2026-11-24 for six
-deliberately awkward objects: a failed satellite (Envisat), an operational
-one whose maintenance ended (Terra), a decayed one (GOCE), a geostationary
-one (GOES 16), a piece of debris (Fengyun 1C), and the ISS.
-"""
+"""Tests for the CelesTrak client, history loading and the single-satellite script."""
 
 import json
 import sys
@@ -162,17 +154,13 @@ class TestHistoryLoading:
 
 
 class TestCrossCheck:
-    """
-    The detector and CelesTrak answer different questions -- maintained
-    versus operating -- so agreement is defined by what each implies.
-    """
+    """Detector verdict against CelesTrak status codes."""
 
     def test_envisat_case(self):
         assert live.cross_check(STATUS_FAILED, "-")[0] == "AGREE"
 
     def test_terra_case(self):
-        """Maintenance ended, spacecraft still operating: the pattern the
-        abruptness test exists for."""
+        """Maintenance ended while the spacecraft still operates."""
         assert live.cross_check(STATUS_WOUND_DOWN, "X")[0] == "AGREE"
 
     def test_operating_and_maintained(self):
@@ -188,16 +176,12 @@ class TestCrossCheck:
 
 
 class TestEndToEndOnRealHistory:
-    """
-    The whole seven-step script on real Space-Track history (daily medians
-    of gp_history, pulled 2026-11-25), offline. These lock in the two
-    validation cases: if a change to the detector breaks either, this fails.
-    """
+    """Full script, offline, on the committed Envisat and Terra histories."""
 
     @pytest.mark.parametrize(
         "norad, verdict, quarter, cross",
         [
-            (27386, "FAILED — orbit maintenance stopped abruptly", "2012-04-01", "AGREE"),
+            (27386, "FAILED - orbit maintenance stopped abruptly", "2012-04-01", "AGREE"),
             (25994, "MAINTENANCE ENDED GRADUALLY", "2022-07-01", "AGREE"),
         ],
     )

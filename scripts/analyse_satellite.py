@@ -1,33 +1,8 @@
 #!/usr/bin/env python3
 """
-Run ANY satellite through the pipeline, live.
+Run the full pipeline on a single satellite.
 
-    python scripts/analyse_satellite.py 25994
-    python scripts/analyse_satellite.py 25994 --history my_download.csv
-    python scripts/analyse_satellite.py 25994 --offline
-
-Pick any NORAD catalogue number -- from CelesTrak's search page, a news
-story, anywhere. The script:
-
-    1. pulls the catalogue record from CelesTrak (no account needed)
-    2. pulls the current orbit from CelesTrak
-    3. pulls the element-set history from Space-Track
-    4. runs the failure detector on that history
-    5. cross-checks the verdict against CelesTrak's own status code
-    6. scores the satellite against the fitted population model
-    7. writes a figure and a JSON report
-
-WHY TWO SOURCES. CelesTrak publishes the current element set only. The
-detector needs years of history to establish a baseline and see a change
-against it, and that history lives in Space-Track's gp_history -- the same
-US Space Force catalogue CelesTrak redistributes. Space-Track needs a free
-account (config.ini). Without one, pass --history with a file exported from
-Space-Track's Query Builder, or the script stops after the CelesTrak steps
-and says so.
-
-Outputs:
-    data/figures/satellites/<NORAD>.png
-    data/processed/satellites/<NORAD>.json
+Usage: python scripts/analyse_satellite.py NORAD_ID [--history FILE] [--offline]
 """
 
 import argparse
@@ -71,10 +46,10 @@ FIGS = Path("data/figures/satellites")
 OUT = PROC / "satellites"
 
 VERDICT_TEXT = {
-    STATUS_FAILED: "FAILED — orbit maintenance stopped abruptly",
-    STATUS_WOUND_DOWN: "MAINTENANCE ENDED GRADUALLY — planned wind-down, not a failure",
-    STATUS_ACTIVE: "ACTIVE — still maintaining its orbit",
-    STATUS_ABSTAIN: "ABSTAIN — the detector cannot form a view",
+    STATUS_FAILED: "FAILED - orbit maintenance stopped abruptly",
+    STATUS_WOUND_DOWN: "MAINTENANCE ENDED GRADUALLY - planned wind-down, not a failure",
+    STATUS_ACTIVE: "ACTIVE - still maintaining its orbit",
+    STATUS_ABSTAIN: "ABSTAIN - the detector cannot form a view",
 }
 
 ABSTAIN_TEXT = {
@@ -85,7 +60,7 @@ ABSTAIN_TEXT = {
                        "daily change to carry information",
     "no_station_keeping": "this object never showed orbit-raising activity, so "
                           "there is no maintenance to see stop",
-    "insufficient_quarters": "fewer than 16 usable quarters of history — too "
+    "insufficient_quarters": "fewer than 16 usable quarters of history - too "
                              "little to establish a baseline and see a change",
     "insufficient_history": "too little history to analyse",
 }
@@ -103,17 +78,13 @@ def kv(key, value):
 
 def fmt_date(value):
     if value is None or (isinstance(value, float) and np.isnan(value)):
-        return "—"
+        return "-"
     return str(pd.Timestamp(value).date())
 
 
 # --------------------------------------------------------------------- history
 def load_history_file(path, norad_id):
-    """
-    Load element sets exported from Space-Track's Query Builder (CSV or
-    JSON). Column names are normalised to upper case; semi-major axis is
-    derived from mean motion if the export does not carry it.
-    """
+    """Load element sets exported from Space-Track's Query Builder (CSV or JSON)."""
     path = Path(path)
     if path.suffix.lower() == ".json":
         frame = pd.DataFrame(json.loads(path.read_text()))
@@ -147,13 +118,7 @@ def load_history_spacetrack(norad_id):
 
 # --------------------------------------------------------------------- scoring
 def cross_check(verdict, celestrak_code):
-    """
-    Compare the detector's verdict with CelesTrak's independent status code.
-
-    The two answer different questions -- CelesTrak reports whether the
-    spacecraft operates, the detector reports whether its orbit is still
-    maintained -- so 'agreement' is defined by what each verdict implies.
-    """
+    """Compare the detector's verdict with CelesTrak's independent status code."""
     operating = {"+", "P", "B", "S", "X"}
     dead = {"-", "D"}
 
@@ -166,14 +131,13 @@ def cross_check(verdict, celestrak_code):
         if celestrak_code in dead:
             return "AGREE", "both say the satellite is no longer working"
         return ("DISAGREE", "the detector sees an abrupt stop, but CelesTrak "
-                "lists it as operating — possibly a satellite that lost "
+                "lists it as operating - possibly a satellite that lost "
                 "propulsion but kept its payload running")
 
     if verdict == STATUS_WOUND_DOWN:
         if celestrak_code in operating:
             return ("AGREE", "maintenance ended but the spacecraft still "
-                    "operates — exactly the Terra pattern the abruptness test "
-                    "was built for")
+                    "operates (planned wind-down, as with Terra)")
         return ("CONSISTENT", "maintenance wound down and the spacecraft has "
                 "since stopped; a planned end of mission")
 
@@ -181,7 +145,7 @@ def cross_check(verdict, celestrak_code):
         if celestrak_code in operating:
             return "AGREE", "both say the satellite is alive and maintained"
         return ("DISAGREE", "the detector still sees manoeuvring but CelesTrak "
-                "lists it as non-operational — check how recent the status is")
+                "lists it as non-operational - check how recent the status is")
 
     return "not compared", ""
 
@@ -249,7 +213,7 @@ def main():
     norad = args.norad_id
 
     print("=" * 72)
-    print(f"  PRICING ORBITAL RISK — single-satellite run: NORAD {norad}")
+    print(f"  PRICING ORBITAL RISK - single-satellite run: NORAD {norad}")
     print(f"  {datetime.now(timezone.utc):%Y-%m-%d %H:%M UTC}")
     print("=" * 72)
 
@@ -262,20 +226,20 @@ def main():
         cat = celestrak.catalogue_record(norad)
     except CelesTrakError as error:
         print(f"    {error}")
-        print("    Check the number — CelesTrak has no object with this ID.")
+        print("    Check the number - CelesTrak has no object with this ID.")
         sys.exit(1)
 
     kv("Name", cat["name"])
     kv("International designator", cat["international_designator"])
     kv("Object type", cat["object_type"])
     kv("Owner", cat["owner"])
-    kv("Launched", cat["launch_date"] or "—")
-    kv("Decayed", cat["decay_date"] or "no — still in orbit")
+    kv("Launched", cat["launch_date"] or "-")
+    kv("Decayed", cat["decay_date"] or "no - still in orbit")
     kv("Apogee / perigee", f"{cat['apogee_km']:.0f} / {cat['perigee_km']:.0f} km"
-       if cat["apogee_km"] is not None else "—")
-    kv("Inclination", f"{cat['inclination_deg']:.2f}°" if cat["inclination_deg"] else "—")
+       if cat["apogee_km"] is not None else "-")
+    kv("Inclination", f"{cat['inclination_deg']:.2f}°" if cat["inclination_deg"] else "-")
     kv("Radar cross-section", f"{cat['rcs_m2']:.2f} m²  ({cat['mass_class']})"
-       if cat["rcs_m2"] is not None else "—")
+       if cat["rcs_m2"] is not None else "-")
     kv("CelesTrak status", f"{cat['ops_status_code'] or '?'}  ({cat['ops_status']})")
     report["catalogue"] = cat
 
@@ -283,7 +247,7 @@ def main():
     if cat["object_type"] != "payload":
         notes.append(f"This object is {cat['object_type']}, not a payload. It has "
                      "no propulsion, so the detector should abstain, and it is "
-                     "not something anyone insures — no price is produced.")
+                     "not something anyone insures - no price is produced.")
     if any(k in cat["name"].upper() for k in ("STARLINK", "ONEWEB")):
         notes.append("Mega-constellation satellite. These were excluded from the "
                      "study population and treated separately, so it is scored "
@@ -295,7 +259,7 @@ def main():
     header("2/7", "CelesTrak current orbit")
     current = celestrak.current_elements(norad)
     if current is None:
-        print("    No current element set — the object has decayed, so CelesTrak")
+        print("    No current element set - the object has decayed, so CelesTrak")
         print("    no longer publishes its orbit. History still exists.")
     else:
         kv("Epoch", current["epoch"])
@@ -323,7 +287,7 @@ def main():
             print("    copy config.example.ini to config.ini with your login, or")
             print("    export the history from Space-Track's Query Builder and")
             print("    re-run with --history <file>.")
-        except Exception as error:  # noqa: BLE001 — report and continue
+        except Exception as error:  # noqa: BLE001 - report and continue
             print(f"\n    Space-Track query failed: {error}")
 
     if history is not None and not history.empty:
@@ -332,12 +296,12 @@ def main():
         history["altitude_km"] = history["SEMIMAJOR_AXIS"] - EARTH_RADIUS_KM
         days = pd.to_datetime(history["EPOCH"]).dt.normalize().nunique()
         if days == len(history):
-            kv("Records", f"{len(history):,}  (one per day — daily medians)")
+            kv("Records", f"{len(history):,}  (one per day - daily medians)")
         else:
             kv("Element sets", f"{len(history):,}")
         kv("Span", f"{fmt_date(history['EPOCH'].min())} to "
                    f"{fmt_date(history['EPOCH'].max())}")
-        kv("Altitude, first → last", f"{history['altitude_km'].iloc[0]:.1f} → "
+        kv("Altitude, first -> last", f"{history['altitude_km'].iloc[0]:.1f} -> "
                                      f"{history['altitude_km'].iloc[-1]:.1f} km")
     elif history is not None:
         print("    Space-Track returned no element sets for this object.")
@@ -355,7 +319,7 @@ def main():
         altitude = cat["mean_altitude_km"]
         altitude_source = "CelesTrak catalogue apogee/perigee"
         if cat["decay_date"]:
-            altitude_source += (" — for a decayed object this is the final "
+            altitude_source += (" - for a decayed object this is the final "
                                 "orbit before re-entry, not where it operated")
 
     if altitude is not None and altitude > 2000:
@@ -371,7 +335,7 @@ def main():
     header("4/7", "Failure detector")
     detection, activity, daily = None, None, None
     if history is None:
-        print("    Skipped — no history available.")
+        print("    Skipped - no history available.")
     else:
         daily = daily_series(history)
         activity = quarterly_activity(daily)
@@ -393,7 +357,7 @@ def main():
 
         print(f"\n    VERDICT  {VERDICT_TEXT[detection.status]}")
         if detection.status == STATUS_ABSTAIN:
-            print(f"             reason: {detection.reason} — "
+            print(f"             reason: {detection.reason} - "
                   f"{ABSTAIN_TEXT.get(detection.reason, '')}")
 
         if detection.failure_epoch is not None and not activity.empty:
@@ -403,7 +367,7 @@ def main():
             print("\n    Manoeuvre frequency around the transition:")
             for _, r in window.iterrows():
                 bar = "█" * int(round(r["pos_frac"] * 60))
-                mark = "  ← cessation" if r["period"] == ces else ""
+                mark = "  <- cessation" if r["period"] == ces else ""
                 print(f"      {r['period']:%Y} Q{(r['period'].month - 1) // 3 + 1}  "
                       f"{r['pos_frac']:.3f}  {bar}{mark}")
 
@@ -413,7 +377,7 @@ def main():
     # ---------------------------------------------------------------- 5
     header("5/7", "Cross-check against CelesTrak's independent status")
     if detection is None:
-        print("    Skipped — detector did not run.")
+        print("    Skipped - detector did not run.")
     else:
         outcome, reason = cross_check(detection.status, cat["ops_status_code"])
         kv("Detector says", detection.status)
@@ -431,14 +395,14 @@ def main():
         print("    covers payloads; a price for debris would be meaningless.")
         risk = {"shell": shell_from_altitude(altitude), "in_study": False}
     elif altitude < 400:
-        print("    Below the 400 km study floor — no population comparison.")
+        print("    Below the 400 km study floor - no population comparison.")
         risk = {"shell": None, "in_study": False}
     else:
         risk = score(altitude, cat["launch_date"])
         kv("Altitude shell", risk["shell"])
         if "density_now" in risk:
-            kv("Debris density, 2002 → now",
-               f"{risk['density_2002']:.1f} → {risk['density_now']:.1f} objects/km")
+            kv("Debris density, 2002 -> now",
+               f"{risk['density_2002']:.1f} -> {risk['density_now']:.1f} objects/km")
         if not risk["in_study"]:
             print("    No satellites from this shell entered the study panel, so")
             print("    there is no empirical rate to price against.")
@@ -453,15 +417,15 @@ def main():
                 print("             shell. Treat this rate as indicative, not reliable.")
                 risk["thin_data"] = True
             kv("Risk-loaded premium", f"{risk['premium']:.2%} of insured value per year")
-            kv("Market flat rate", f"{MARKET_RATE:.1%}")
-            verdict = ("BELOW the market rate — the market over-charges this orbit"
-                       if risk["vs_market"] < 0.8 else
-                       "ABOVE the market rate — the market under-charges this orbit"
-                       if risk["vs_market"] > 1.2 else "close to the market rate")
-            kv("Model vs market", f"{risk['vs_market']:.2f}× — {verdict}")
-            kv("Cox relative hazard", f"{risk['relative_hazard']:.3f}× the study average")
-            print("    (None of the Cox coefficients is significant, so a relative")
-            print("     hazard near 1 is expected. The shell rate carries the price.)")
+            kv("Benchmark (launch-phase)", f"{MARKET_RATE:.1%}")
+            verdict = ("below the 8.5% benchmark" if risk["vs_market"] < 0.8 else
+                       "above the 8.5% benchmark" if risk["vs_market"] > 1.2 else
+                       "close to the 8.5% benchmark")
+            kv("Model vs market", f"{risk['vs_market']:.2f}x - {verdict}")
+            kv("Cox relative hazard", f"{risk['relative_hazard']:.3f}x the study average")
+            print("    (Relative hazard from the adjusted Cox model: solar flux, age and")
+            print("     altitude carry it; density is not significant. The shell rate")
+            print("     carries the price.)")
 
             if detection is not None and detection.status == STATUS_FAILED:
                 print("\n    This satellite has already failed, so it is no longer")
@@ -522,7 +486,7 @@ def _figure(norad, cat, history, daily, activity, detection, risk, altitude):
                 transform=ax.transAxes)
     ax.set_ylabel("Fraction of days altitude rose")
     status = detection.status if detection is not None else "not run"
-    ax.set_title(f"b. Manoeuvre frequency → {status}", fontsize=11, loc="left")
+    ax.set_title(f"b. Manoeuvre frequency -> {status}", fontsize=11, loc="left")
     ax.grid(alpha=0.25)
 
     # (c) debris environment
@@ -561,7 +525,7 @@ def _figure(norad, cat, history, daily, activity, detection, risk, altitude):
         ax.set_title("d. Price", fontsize=11, loc="left")
     ax.grid(alpha=0.25, axis="x")
 
-    fig.suptitle(f"{cat['name']} (NORAD {norad}) — {cat['object_type']}, "
+    fig.suptitle(f"{cat['name']} (NORAD {norad}) - {cat['object_type']}, "
                  f"launched {cat['launch_date']}, CelesTrak status: {cat['ops_status']}",
                  fontsize=12.5, y=0.995)
     plt.tight_layout(rect=[0, 0, 1, 0.965])

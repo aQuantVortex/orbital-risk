@@ -1,0 +1,350 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+\usepackage{cite}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+
+\definecolor{ink}{HTML}{191919}
+\definecolor{accent}{HTML}{257DE0}
+\definecolor{warm}{HTML}{F47230}
+\definecolor{muted}{HTML}{666666}
+
+\graphicspath{{figures/}}
+
+\begin{document}
+
+\title{Pricing Orbital Risk: Survival Analysis of Satellite End-of-Life in Low Earth Orbit from Public Tracking Data}
+
+\author{\IEEEauthorblockN{Iseul}
+\IEEEauthorblockA{Department of Mathematics\\
+BITS Pilani, Dubai Campus\\
+Dubai, United Arab Emirates}}
+
+\maketitle
+
+\begin{abstract}
+Satellite insurance is priced largely by mission phase and spacecraft heritage, with little adjustment for the orbital environment a satellite occupies. This project tests whether tracked-debris density in low Earth orbit (LEO) predicts the hazard of a satellite losing orbit maintenance, using only public data. Because no unbiased public record of satellite failures exists, failure labels were derived from orbital behaviour: a detector tracks the fraction of days on which a satellite's altitude rises, sets a per-satellite baseline, and separates abrupt cessation (probable failure) from gradual wind-down (planned retirement). The detector classified all four satellites with documented outcomes correctly and dated the loss of Envisat to within seven days. Applied to 535 stratified LEO satellites, it produced a counting-process panel of 264 satellites, 12{,}793 satellite-quarters and 83 failure events, with debris density and solar flux as time-varying covariates. Unadjusted, density is associated with higher hazard (HR $=1.035$ per object/km, $p=0.003$). After adjustment for altitude the association disappears (HR $=0.998$, $p=0.90$); density and altitude are correlated at $r=-0.68$, and altitude, solar flux and age carry the explained hazard. The adjusted result holds in 15 of 16 sensitivity configurations, and the single exception points away from the hypothesis. Shell-level cessation rates range from 1.2\% to 5.2\% per satellite-year (2.59\% pooled). Once loaded, every shell prices below a flat 8.5\% launch-phase benchmark but above current in-orbit renewal rates, so the conclusion about mispricing depends on which policy is being compared.
+\end{abstract}
+
+\begin{IEEEkeywords}
+survival analysis, Cox proportional hazards, censoring, space debris, satellite insurance, change detection
+\end{IEEEkeywords}
+
+\section{Introduction}
+
+\subsection{Motivation}
+The space insurance market is small and volatile. In 2023 underwriters paid a record \$995 million in claims against roughly \$557 million in premiums \cite{register2024}, a loss ratio near 180\%. Coverage of LEO satellites is thin: of roughly 10{,}000 active satellites, about 300 carry comprehensive in-orbit cover, fewer than 50 of them in LEO \cite{nse2026}. Premiums are set by mission phase and heritage. Launch-plus-first-year cover for a mature design has been quoted at 2--3\% of insured value \cite{chaney2019}, and broader ranges of roughly 5--20\% depending on heritage \cite{payload2023}; annual in-orbit renewal rates have recently roughly doubled, from about 0.6\% to 1.2\% \cite{nse2026}. None of these rates is tied explicitly to the debris environment of the orbit being insured, even though tracked-object density varies by more than an order of magnitude between LEO altitude bands (Fig.~\ref{fig:env}), and collisional cascades have been a concern since the late 1970s \cite{kessler1978}.
+
+\subsection{Research question}
+Can satellite end-of-life hazard be estimated from public orbital data, and does debris density predict it once other drivers are accounted for? The hypothesis under test is that satellites in more crowded shells stop being maintained sooner. The data are observational, so the claim tested is one of conditional association, not causation.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item A failure detector that labels end of orbit maintenance from element-set history, validated against documented outcomes.
+\item A counting-process survival panel with time-varying debris density and solar flux for 264 LEO satellites.
+\item A Cox model with an explicit confounding analysis, a logistic baseline, a 16-configuration sensitivity analysis and a synthetic recovery test.
+\item Shell-level pricing compared against two market benchmarks, and an open pipeline that runs on any catalogued satellite.
+\end{enumerate}
+
+\section{Data}
+
+\begin{table}[t]
+\caption{Data sources}
+\label{tab:sources}
+\centering
+\small
+\begin{tabular}{@{}p{2.25cm}p{3.6cm}p{1.5cm}@{}}
+\toprule
+Source & Content & Access \\
+\midrule
+Space-Track \texttt{gp\_history} \cite{spacetrack} & Historical element sets (semi-major axis, B*) & Free account \\
+Space-Track \texttt{satcat} \cite{spacetrack} & Launch, decay, orbit, size for every catalogued object & Free account \\
+CelesTrak \cite{celestrak} & Catalogue and current orbit; operational status & Open \\
+NOAA SWPC \cite{noaa} & F10.7 solar radio flux & Open \\
+ESA, NASA \cite{esa2012,nasa2022} & Documented outcomes for validation & Open \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Sources and acquisition}
+Table~\ref{tab:sources} lists the sources. Space-Track limits clients to 30 requests per minute and 300 per hour, so a full pull of the element-set archive is impractical and the sampling design is part of the method. Satellites were sampled evenly across altitude shells rather than in catalogue order, which would over-represent recent constellations; mega-constellations were excluded from the frame. Detection ran next to the data in the authenticated session, and only one summary record per satellite was transferred, giving 535 records. All downstream processing runs from those records in the published code.
+
+\subsection{Robust aggregation}
+Each object has several element sets per day, and individual orbit fits are occasionally wrong by kilometres. The signal of interest is much smaller: a station-keeping burn on Envisat raised semi-major axis by about 16~m. Element sets were therefore collapsed to one median altitude per day. The median tolerates up to half the values being corrupt, while a single bad fit can move the mean arbitrarily far.
+
+\subsection{Debris environment and solar flux}
+Tracked-object density per shell per quarter was reconstructed from the full catalogue: every object launched before and decayed after a given quarter is counted in the shell containing its mean altitude, and the count is divided by shell width (Fig.~\ref{fig:env}a). The 400--500~km band rises from about 10 to 108 objects/km after 2020 as constellations are deployed; other shells change slowly. Solar activity drives upper-atmosphere density and hence drag, so F10.7 flux enters the model as a control (Fig.~\ref{fig:env}b). NOAA's record of observed F10.7 used here begins in October 2004, which fixes the start of the modelling window.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_environment}
+\caption{(a) Tracked objects per km of altitude in each shell, 2002--2026, on a log colour scale. (b) Quarterly F10.7 solar radio flux, covering two solar maxima.}
+\label{fig:env}
+\end{figure}
+
+\section{Methodology}
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw=muted, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt, minimum height=11mm, text width=24mm, fill=white},
+  key/.style={box, draw=accent, line width=0.8pt},
+  src/.style={box, fill=black!4, draw=black!25},
+  arr/.style={-{Stealth[length=2mm]}, draw=muted, line width=0.6pt}]
+\node[src] (st) {Space-Track\\\texttt{gp\_history}};
+\node[src, below=of st] (cat) {Space-Track \texttt{satcat}};
+\node[src, below=of cat] (noaa) {NOAA F10.7};
+\node[key, right=of st] (det) {Failure detector\\(daily median, $f_q$)};
+\node[box, right=of cat] (dens) {Density per shell\\per quarter};
+\node[box, right=of det, yshift=-7.5mm] (panel) {Counting-process panel\\12{,}793 rows};
+\node[key, right=of panel, yshift=10mm] (cox) {Cox PH\\(time-varying)};
+\node[box, below=of cox] (base) {Weibull AFT,\\logistic baseline};
+\node[box, right=of cox, yshift=-7.5mm] (out) {Hazard ratios,\\sensitivity,\\shell pricing};
+\node[src, below=of out] (live) {Single-satellite\\run (CelesTrak)};
+\draw[arr] (st) -- (det);
+\draw[arr] (cat) -- (dens);
+\draw[arr] (det) -- (panel);
+\draw[arr] (dens) -- (panel);
+\draw[arr] (noaa.east) -| (panel.south);
+\draw[arr] (panel) -- (cox);
+\draw[arr] (panel) -- (base);
+\draw[arr] (cox) -- (out);
+\draw[arr] (base) -- (out);
+\draw[arr, dashed] (live) -- (out);
+\end{tikzpicture}
+\caption{Pipeline. Labels are derived from orbital behaviour (left), merged with environmental covariates into a counting-process panel (centre), and modelled (right). The single-satellite path reuses the same detector and fitted model.}
+\label{fig:pipeline}
+\end{figure*}
+
+\subsection{Labelling end of maintenance}
+A maintained LEO satellite loses altitude to drag every day and periodically burns to restore it. When maintenance stops, the burns stop and the altitude only falls. For quarter $q$ the detector computes
+\begin{equation}
+f_q = \frac{\#\{d \in q : h_d > h_{d-1}\}}{\#\{d \in q : h_{d-1}\ \text{observed}\}},
+\end{equation}
+the fraction of consecutive-day pairs on which the daily median altitude $h_d$ rose. Gaps longer than three days are skipped. An earlier version thresholded on the size of altitude jumps (0.3~km). Measured on Envisat, real burns move semi-major axis by about 0.016~km, so that version found no manoeuvres at all; the frequency statistic replaced it.
+
+Maintenance rates differ between satellites (Envisat ran at $f\approx0.21$, Terra at $0.09$), so each satellite is compared with its own baseline $b$, the median of $f_q$ over its first eight quarters. Algorithm~\ref{alg:detector} gives the decision rule. The abruptness test exists because of Terra. Terra is still operating, but NASA wound down its orbit maintenance and moved it out of the morning constellation in October 2022 \cite{nasa2022}. On $f_q$ alone it looks like a dead satellite. What separates the two cases is the shape of the decline: a failure is a step, a retirement is a ramp.
+
+\begin{algorithm}[t]
+\caption{End-of-maintenance classification}
+\label{alg:detector}
+\begin{algorithmic}[1]
+\small
+\Require quarterly series $f_1,\dots,f_n$; median altitude $\bar h$
+\If{$\bar h<400$ km \textbf{or} $n<16$} \Return \textsc{abstain} \EndIf
+\State $b \gets \mathrm{median}(f_1,\dots,f_8)$
+\If{$b<0.04$ \textbf{or} $b>0.45$} \Return \textsc{abstain} \EndIf
+\State $\tau \gets 0.35\,b$
+\State $c \gets$ first $q\ge 9$ with $f_q,\dots,f_{q+3}<\tau$ and $f_{q'}<\tau$ for $>80\%$ of $q'\ge q$
+\If{no such $c$} \Return \textsc{active} \EndIf
+\State $\ell \gets$ last $q<c$ with 3-quarter rolling median $\ge 0.8\,b$
+\If{$c-\ell\le4$} \Return \textsc{failed\_abrupt}$(c)$
+\Else\ \Return \textsc{wound\_down}$(c)$ \EndIf
+\end{algorithmic}
+\end{algorithm}
+
+The detector abstains in three regimes where the signal is unreliable. Below 400~km, drag decays every satellite quickly. A baseline under 0.04 means the object never station-kept. Above roughly 1000~km, drag is weaker than observation noise and $f_q$ sits near 0.5 whether the satellite is alive or dead.
+
+\subsection{Censoring and the survival panel}
+Most satellites had not failed by the end of the window, so their failure times are right-censored. Table~\ref{tab:censor} gives the rule for each label. A satellite that wound down is censored at cessation rather than counted as a failure, because it was still operating and nothing is known about its fate afterwards. Each satellite contributes one row per quarter from October 2004 (or first observation) to its event or censoring time, with columns $(t_\text{start}, t_\text{stop}, \delta, \mathbf{x}(t))$. Density and F10.7 are attached per quarter, which makes them time-varying covariates.
+
+\begin{table}[t]
+\caption{Treatment of detector labels}
+\label{tab:censor}
+\centering
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Label & Example & In the panel \\
+\midrule
+\textsc{failed\_abrupt} & Envisat & event at cessation \\
+\textsc{wound\_down} & Terra & censored at cessation \\
+\textsc{active} & --- & censored at study end \\
+\textsc{abstain} & GOCE & excluded \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Models}
+\textit{Cox proportional hazards} \cite{cox1972}. The hazard for satellite $i$ is
+\begin{equation}
+h_i(t) = h_0(t)\exp\!\big(\boldsymbol\beta^\top \mathbf{x}_i(t)\big),
+\end{equation}
+with covariates density (objects/km), F10.7 (sfu), age (years) and altitude (km). The baseline $h_0(t)$ is left unspecified, so no shape is assumed for how spacecraft age. Coefficients maximise the partial likelihood
+\begin{equation}
+L(\boldsymbol\beta)=\prod_{j=1}^{D}\frac{\exp(\boldsymbol\beta^\top\mathbf{x}_{(j)}(t_j))}{\sum_{k\in R(t_j)}\exp(\boldsymbol\beta^\top\mathbf{x}_k(t_j))},
+\end{equation}
+where $R(t_j)$ is the set at risk at the $j$-th event time. Censored satellites contribute through every risk set they belong to. $h_0$ cancels, so it never needs estimating. The model is fitted unpenalised with \texttt{lifelines} \cite{lifelines}. Proportional hazards is checked with Schoenfeld residuals \cite{schoenfeld1982}.
+
+\textit{Weibull AFT} \cite{wei1992}. Pricing needs absolute survival probabilities, which Cox does not provide. A Weibull accelerated-failure-time model, $S(t)=\exp[-(t/\lambda)^\rho]$ with $\log\lambda$ linear in the covariates, gives them. The annual failure probability at age $t$ is $1-S(t+1)/S(t)$.
+
+\textit{Logistic baseline}. Each row is labelled by whether the satellite fails within the next 52 weeks, and a class-balanced logistic regression \cite{sklearn} is fitted to it. The baseline ignores censoring and timing; the survival models must beat it to justify their complexity.
+
+\textit{Evaluation}. Rows before 2020 train and rows after test. Splitting by time stops one satellite's quarters landing on both sides. Models are compared on Harrell's concordance index $C$ \cite{harrell1982}.
+
+\subsection{Pricing}
+For shell $s$ with $D_s$ events over $E_s$ satellite-years of exposure,
+\begin{equation}
+\hat\lambda_s = D_s/E_s, \qquad \pi_s = (1+\theta)\,\hat\lambda_s, \quad \theta=0.4,
+\end{equation}
+where the loading $\theta$ reflects correlated losses: one fragmentation can damage many satellites at once. Shells with fewer than ten satellites or no events are reported but not priced.
+
+\section{Validation}
+
+\subsection{Documented outcomes}
+Table~\ref{tab:validation} and Fig.~\ref{fig:detector} show the detector on four satellites with public outcomes. Envisat's activity falls from 0.26 to 0.04 within one quarter. Contact was lost on 8 April 2012 \cite{esa2012}; the detector places cessation at 1 April, the quarter boundary and the finest resolution a quarterly series allows. The large altitude drop in October 2010 was a planned orbit lowering, which a magnitude-based detector would have mistaken for an event. Over Envisat's 29{,}574 element sets, maintained quarters average $f=0.244$ and dead quarters $f=0.018$, a 13.6-fold separation. Terra and Aura decline over eight and six quarters and are labelled wind-downs, which is correct. GOCE operated below 300~km and the detector abstains.
+
+\begin{table}[t]
+\caption{Detector against documented outcomes}
+\label{tab:validation}
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Satellite & Baseline & Decline & Detected & Verdict & Correct \\
+\midrule
+Envisat & 0.212 & 1 qtr & 2012-04 & failed\_abrupt & \checkmark \\
+Terra & 0.089 & 8 qtr & 2022-07 & wound\_down & \checkmark \\
+Aura & 0.072 & 6 qtr & 2023-04 & wound\_down & \checkmark \\
+GOCE & --- & --- & --- & abstain & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_detector}
+\caption{Detection on Envisat (left) and Terra (right). Top: daily median altitude. Bottom: quarterly fraction of days on which altitude rose, with each satellite's own baseline (dashed) and cut-off at 35\% of baseline (dotted). The orange line marks detected cessation. Envisat collapses in one quarter (failure); Terra fades over eight (planned wind-down).}
+\label{fig:detector}
+\end{figure*}
+
+\subsection{Synthetic recovery test}
+A null result is only informative if the pipeline could have detected a real effect. The full chain was therefore run on 160 synthetic satellites whose lifetimes shorten with shell density at realistic burn and decay magnitudes. With all four covariates in the model, the planted effect is recovered (HR $=1.40$ per unit density, $p=0.003$). This test also exposed an error in an earlier version: a ridge penalty ($\lambda=0.1$) on unstandardised covariates shrank coefficients so strongly that the planted effect disappeared. All results reported here are unpenalised.
+
+\section{Results}\label{sec:results}
+
+\subsection{Population and panel}
+Of 535 satellites, the detector labelled 93 as failed, 115 as wound down and 79 as active, and abstained on 248 (46\%), mostly below 400~km or above the noise threshold. The survival panel holds 264 satellites over 12{,}793 satellite-quarters with 83 events. Censoring is 68.6\%, median follow-up is 43 quarters, and there are 20.8 events per covariate, above the common minimum of 10 \cite{peduzzi1996}.
+
+\subsection{Cox model}
+Table~\ref{tab:cox} gives the adjusted model fitted on the 52 pre-2020 events. Density is not significant. Higher solar flux and lower altitude raise the hazard. Both act through drag, which consumes station-keeping propellant faster. Older satellites in the panel have lower hazard. This is most likely survivor selection, because a satellite already old at study entry has demonstrated longevity. The proportional-hazards test fails for F10.7 ($p=0.001$) and age ($p<0.001$), so these two coefficients are averages over time-varying effects and are not interpreted causally.
+
+\begin{table}[t]
+\caption{Adjusted Cox model (training period, 52 events)}
+\label{tab:cox}
+\centering
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Covariate (unit) & HR & 95\% CI & $p$ \\
+\midrule
+Density (1 object/km) & 1.029 & 0.989--1.071 & 0.159 \\
+F10.7 (10 sfu) & 1.490 & 1.323--1.677 & $<$0.001 \\
+Age (1 year) & 0.946 & 0.904--0.989 & 0.015 \\
+Altitude (100 km) & 0.888 & 0.788--1.000 & 0.050 \\
+\midrule
+\multicolumn{4}{@{}l}{$C$ (train) $=0.713$; $C$ (test, 2020--2026) $=0.515$} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Density is confounded by altitude}
+On its own, density predicts end of maintenance: HR $=1.035$ per object/km, 95\% CI 1.012--1.059, $p=0.003$ (Fig.~\ref{fig:forest}, top). Adding altitude alone reduces this to HR $=0.998$ ($p=0.90$). With all controls, HR $=0.986$ ($p=0.36$). The two covariates are correlated at $r=-0.68$ in the panel, because the crowded 700--900~km shells sit below the sparse 1000--2000~km shells. At shell level the cessation rate is unrelated to density ($r=-0.06$) but falls clearly with altitude ($r=-0.76$; Fig.~\ref{fig:conf}). The Kaplan--Meier curves \cite{kaplan1958} in Fig.~\ref{fig:km} order the same way, with no model involved: satellites below 700~km lose maintenance fastest and those above 1000~km slowest, while the densest shells sit in between.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_forest}
+\caption{Hazard ratio for density with 95\% CI. Top: full panel, unadjusted and with successive controls. Bottom: the fully adjusted model across sensitivity configurations. Orange values are significant at $p<0.05$.}
+\label{fig:forest}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_confounding}
+\caption{Shell-level cessation rate against (a) median debris density and (b) median altitude, for shells with at least ten satellites. Marker area is proportional to exposure in satellite-years.}
+\label{fig:conf}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_km}
+\caption{Kaplan--Meier estimate of the fraction of satellites still maintained, by altitude band, with 95\% confidence bands. Time is measured from entry into the study window.}
+\label{fig:km}
+\end{figure}
+
+\subsection{Robustness}
+The adjusted model was refitted under 16 configurations covering shell boundaries (five wider shells, edges shifted $\pm$50~km), study-window start (2008, 2012, 2016) and population subsets (by launch era, altitude range and size, and with wind-downs excluded). Several configurations reproduce the baseline exactly, giving 13 distinct fits (Fig.~\ref{fig:forest}, bottom). The density HR stays between 0.946 and 1.006. One configuration, satellites launched in 2005 or later, reaches $p=0.027$, but with HR below 1, the opposite of the hypothesis. With 16 tests at $\alpha=0.05$, about 0.8 false positives are expected by chance. No configuration supports density raising hazard.
+
+\subsection{Model comparison}
+On the training period Cox reaches $C=0.713$ against $0.696$ for the logistic baseline. This is a small margin, and the main value of the survival model is that it handles censoring and time-varying covariates correctly. On 2020--2026 data the Cox model falls to $C=0.515$, no better than chance. The post-2020 period differs from the training period in two ways: constellation deployment reshaped the 400--600~km environment, and the 2024 solar maximum was the strongest in two decades. The model does not transfer across that shift. The Weibull AFT has shape $\rho=2.48$, so hazard rises with age, consistent with propellant depletion and wear-out. Its absolute rates are 2.3--7.2 times the empirical shell rates, because duration is measured from study entry rather than launch, so it is not used for pricing.
+
+\subsection{Pricing}
+The pooled cessation rate is 2.59\% per satellite-year. Fig.~\ref{fig:pricing} gives the risk-loaded premium for each shell with adequate data. It ranges from 1.6\% (1200--1500~km) to 7.3\% (600--700~km), and the ordering follows altitude rather than density. The densest shell, 700--800~km at 24.1 objects/km, prices at 3.5\%. Every shell falls below a flat 8.5\% rate, the midpoint of the launch-phase range used as the project's starting benchmark. The comparison changes against annual in-orbit renewals of about 1.2\% \cite{nse2026}: six of the seven shells' raw cessation rates exceed that. The detector, however, counts every abrupt end of maintenance, not only insurable failures, so it overstates insurable loss frequency.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_pricing}
+\caption{Risk-loaded annual premium per shell ($1.4\times$ empirical cessation rate) against an 8.5\% flat benchmark. Grey figures give median tracked-object density.}
+\label{fig:pricing}
+\end{figure}
+
+\section{Discussion}
+The hypothesis that tracked-debris density shortens satellite life is not supported once altitude is controlled. The unadjusted association is real, but it reflects where crowded shells sit, not crowding itself. The covariates that remain are all tied to drag: lower altitude and higher solar activity increase the propellant cost of staying in orbit, and end of maintenance in this population is dominated by propellant and age. Collision is a rare cause, and the signal used here cannot isolate it.
+
+Two consequences follow for pricing. First, a premium differentiated by altitude and solar-cycle phase would track observed risk better than one differentiated by debris counts. Second, whether the market over- or under-charges depends on which policy is compared. Against launch-phase rates the observed hazard is modest. Against annual in-orbit renewals it is high, which may explain why so few LEO satellites are insured.
+
+\section{Limitations}
+\begin{itemize}
+\item \textit{Construct.} The event is abrupt end of maintenance, not insured loss. Retirements that happen to be abrupt are counted as failures.
+\item \textit{Tracked debris only.} The catalogue covers objects above roughly 10~cm. Untracked fragments are assumed to scale with tracked ones.
+\item \textit{Static altitude.} Catalogue apogee and perigee are a single snapshot, so each object's shell is fixed over its life.
+\item \textit{Time origin.} Duration starts at study entry, not launch. This biases the Weibull model, and the age coefficient reflects survivor selection.
+\item \textit{Proportional hazards} fails for F10.7 and age. A model with time-varying coefficients would be more faithful.
+\item \textit{Transfer.} Ranking performance does not carry over to the post-2020 regime.
+\item \textit{Observational data.} No causal claim is made.
+\end{itemize}
+
+\section{Conclusion}
+Public tracking data are sufficient to label satellite end of maintenance accurately, and the resulting labels support a well-powered survival analysis. In this population, debris density does not predict end of maintenance once altitude is accounted for; altitude and solar activity do. Future work should test a rarer and more debris-specific event class (fragmentations and anomalies), measure duration from launch, allow time-varying coefficients for solar flux, and compare shell rates with year-by-year market loss data.
+
+\section*{Data and Code Availability}
+{\raggedright The code, processed data, figures and console logs are available in the project repository \cite{repo}. The script \texttt{run\_full\_analysis.py} reproduces every number in Section~\ref{sec:results} from the committed data, and \texttt{analyse\_satellite.py} runs the full pipeline on any NORAD catalogue number.\par}
+
+\begin{thebibliography}{99}
+\small
+\bibitem{register2024} R. Speed, ``Space insurers make record-breaking loss as orbit gets cramped,'' \textit{The Register}, May 1, 2024. [Online]. Available: \url{https://www.theregister.com/2024/05/01/space_insurer_record_loss}
+\bibitem{nse2026} New Space Economy, ``The orbital insurance market: how underwriters are pricing constellation-scale risk,'' Mar. 29, 2026. [Online]. Available: \url{https://newspaceeconomy.ca/2026/03/29/the-orbital-insurance-market-how-underwriters-are-pricing-constellation-scale-risk/}
+\bibitem{chaney2019} L. D. Chaney and N. S. Hirano, \textit{Satellite Insurance}, white paper, Center for Space Policy and Strategy, The Aerospace Corporation, Nov. 2019. [Online]. Available: \url{https://aerospace.org/sites/default/files/2019-11/Chaney_SatelliteInsurance_11132019.pdf}
+\bibitem{payload2023} R. Zisk, ``The space insurance landscape,'' \textit{Payload}, Oct. 31, 2022. [Online]. Available: \url{https://payloadspace.com/the-space-insurance-landscape/}
+\bibitem{kessler1978} D. J. Kessler and B. G. Cour-Palais, ``Collision frequency of artificial satellites: the creation of a debris belt,'' \textit{J. Geophys. Res.}, vol. 83, no. A6, pp. 2637--2646, 1978.
+\bibitem{spacetrack} U.S. Space Force, 18th Space Defense Squadron, Space-Track.org. [Online]. Available: \url{https://www.space-track.org}
+\bibitem{celestrak} T. S. Kelso, CelesTrak SATCAT and GP data. [Online]. Available: \url{https://celestrak.org}
+\bibitem{noaa} NOAA Space Weather Prediction Center, ``Observed solar cycle indices.'' [Online]. Available: \url{https://services.swpc.noaa.gov/json/solar-cycle/observed-solar-cycle-indices.json}
+\bibitem{esa2012} European Space Agency, ``ESA declares end of mission for Envisat,'' press release PR 15-2012, May 9, 2012. [Online]. Available: \url{https://www.esa.int/Applications/Observing_the_Earth/Envisat/ESA_declares_end_of_mission_for_Envisat}
+\bibitem{nasa2022} NASA Earthdata, ``Update: Terra constellation exit maneuvers,'' Oct. 2022. [Online]. Available: \url{https://earthdata.nasa.gov/data/alerts-outages/update-terra-constellation-exit-maneuvers}
+\bibitem{cox1972} D. R. Cox, ``Regression models and life-tables,'' \textit{J. R. Stat. Soc. B}, vol. 34, no. 2, pp. 187--220, 1972.
+\bibitem{lifelines} C. Davidson-Pilon, ``lifelines: survival analysis in Python,'' \textit{J. Open Source Softw.}, vol. 4, no. 40, p. 1317, 2019.
+\bibitem{schoenfeld1982} D. Schoenfeld, ``Partial residuals for the proportional hazards regression model,'' \textit{Biometrika}, vol. 69, no. 1, pp. 239--241, 1982.
+\bibitem{wei1992} L. J. Wei, ``The accelerated failure time model: a useful alternative to the Cox regression model in survival analysis,'' \textit{Stat. Med.}, vol. 11, pp. 1871--1879, 1992.
+\bibitem{sklearn} F. Pedregosa \textit{et al.}, ``Scikit-learn: machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{harrell1982} F. E. Harrell, R. M. Califf, D. B. Pryor, K. L. Lee, and R. A. Rosati, ``Evaluating the yield of medical tests,'' \textit{JAMA}, vol. 247, no. 18, pp. 2543--2546, 1982.
+\bibitem{peduzzi1996} P. Peduzzi, J. Concato, E. Kemper, T. R. Holford, and A. R. Feinstein, ``A simulation study of the number of events per variable in logistic regression analysis,'' \textit{J. Clin. Epidemiol.}, vol. 49, no. 12, pp. 1373--1379, 1996.
+\bibitem{kaplan1958} E. L. Kaplan and P. Meier, ``Nonparametric estimation from incomplete observations,'' \textit{J. Amer. Statist. Assoc.}, vol. 53, pp. 457--481, 1958.
+\bibitem{repo} Iseul, ``orbital-risk,'' GitHub repository, 2026. [Online]. Available: \url{https://github.com/aQuantVortex/orbital-risk}
+\end{thebibliography}
+
+\end{document}

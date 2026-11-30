@@ -1,0 +1,55 @@
+==============================================================================
+SENSITIVITY ANALYSIS
+==============================================================================
+
+Testing whether the density null survives every discretionary choice.
+
+------------------------------------------------------------------------------
+1. SHELL BOUNDARIES
+------------------------------------------------------------------------------
+  baseline (10 shells, 100km)      n=264 ev= 83 HR=0.9862 p=0.361 C=0.718
+  coarse (5 shells, 200-400km)     n=264 ev= 83 HR=0.9867 p=0.413 C=0.718
+  fine (50km below 1000)           n=264 ev= 83 HR=0.9862 p=0.361 C=0.718
+  shifted +50km                    n=264 ev= 83 HR=0.9827 p=0.294 C=0.713
+  shifted -50km                    n=264 ev= 83 HR=0.9881 p=0.462 C=0.711
+
+------------------------------------------------------------------------------
+2. STUDY WINDOW START
+------------------------------------------------------------------------------
+  start 2004-10                    n=264 ev= 83 HR=0.9862 p=0.361 C=0.718
+  start 2008-01                    n=263 ev= 83 HR=0.9919 p=0.589 C=0.658
+  start 2012-01                    n=218 ev= 62 HR=1.0065 p=0.665 C=0.650
+Only 34 events for 4 covariates. Rule of thumb wants >=40; estimates will be unstable.
+  start 2016-01                    n=143 ev= 34 HR=0.9592 p=0.120 C=0.679
+
+------------------------------------------------------------------------------
+3. POPULATION SUBSETS
+------------------------------------------------------------------------------
+  all satellites                   n=264 ev= 83 HR=0.9862 p=0.361 C=0.718  
+  launch >= 1995                   n=199 ev= 72 HR=0.9756 p=0.159 C=0.496  
+  launch >= 2005                   n=111 ev= 46 HR=0.9456 p=0.027 C=0.986  
+  altitude <= 1000 km              n=188 ev= 68 HR=0.9581 p=0.100 C=0.665  
+  altitude 500-1000 km             n=185 ev= 67 HR=0.9627 p=0.165 C=0.652  
+  LARGE mass class only            n=167 ev= 49 HR=0.9901 p=0.626 C=0.645  
+  excl. gradual wind-downs         n=162 ev= 83 HR=0.9946 p=0.713 C=0.670  
+
+==============================================================================
+VERDICT
+==============================================================================
+
+  Configurations fitted:      16 of 16
+  Hazard ratio range:         0.9456 to 1.0065
+  Smallest p-value for density: 0.027
+  Significant at p<0.05:      1 of 16
+  Concordance range:          0.496 to 0.986
+
+  Density IS significant in 1 configuration(s):
+ configuration  hr_density  p_density
+launch >= 2005    0.945565   0.027264
+
+  With 16 tests at alpha 0.05, about 0.8 false positive(s) are expected by chance alone.
+  None of the significant results points the hypothesised way
+  (HR > 1, density raising risk). The hypothesis is not supported.
+
+  Written to data/processed/sensitivity_analysis.csv
+  Figure:    data/figures/sensitivity_analysis.png

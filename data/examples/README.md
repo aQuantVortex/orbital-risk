@@ -14,7 +14,7 @@ so `analyse_satellite.py` runs end to end with no Space-Track login.
 day's element sets, rounded to 0.5 m. This is exactly the daily series the
 detector builds internally (`daily_series` in `src/failure_detection.py`), and the
 verdicts, baselines and cessation dates match the validation run on the raw
-element sets (`STATUS.md`).
+element sets (`RESULTS.md`).
 
 These are derived daily altitudes, not redistributed element sets.
 

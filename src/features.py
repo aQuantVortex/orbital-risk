@@ -1,10 +1,4 @@
-"""
-Feature engineering: altitude derivation and shell debris density.
-
-Two products:
-  - per-object geometry (altitude, shell assignment) from orbital elements
-  - per-shell, per-epoch debris density via kernel density estimation
-"""
+"""Altitude, shell assignment and debris density features."""
 
 import logging
 
@@ -25,7 +19,7 @@ def altitude_from_sma(semimajor_axis_km):
 
 
 def shell_from_altitude(altitude_km):
-    """Label the altitude shell an object belongs to, e.g. '600-700km'."""
+    """Label the altitude shell an object belongs to, e.g. '700-800km'."""
     if pd.isna(altitude_km):
         return None
     for lower, upper in zip(SHELL_EDGES[:-1], SHELL_EDGES[1:]):
@@ -43,20 +37,7 @@ def add_geometry(frame):
 
 
 def shell_density_kde(altitudes, grid=None, bandwidth=None, weights=None):
-    """
-    Estimate object density as a function of altitude.
-
-    A histogram would be discontinuous and sensitive to bin placement, which
-    is a poor input to a regression. KDE gives a smooth curve.
-
-    Bandwidth matters: debris concentrates in narrow shells (mega-
-    constellations sit at specific altitudes), so over-smoothing erases the
-    structure we are trying to measure. Default is Scott's rule; the
-    evaluation stage sweeps this.
-
-    `weights` optionally weights each object by cross-sectional area, since
-    a spent rocket body and a CubeSat are not equally hazardous.
-    """
+    """Estimate object density as a function of altitude."""
     altitudes = np.asarray(altitudes, dtype=float)
     altitudes = altitudes[np.isfinite(altitudes)]
 
@@ -72,11 +53,7 @@ def shell_density_kde(altitudes, grid=None, bandwidth=None, weights=None):
 
 
 def density_by_shell(altitudes, bandwidth=None, weights=None):
-    """
-    Mean KDE density within each altitude shell.
-
-    Returns a dict of shell label -> density (objects per km of altitude).
-    """
+    """Mean KDE density within each altitude shell."""
     grid, density = shell_density_kde(altitudes, bandwidth=bandwidth, weights=weights)
     if grid is None:
         return {}
@@ -90,13 +67,7 @@ def density_by_shell(altitudes, bandwidth=None, weights=None):
 
 
 def build_density_panel(histories, freq="Q", bandwidth=None):
-    """
-    Debris density per shell per time period, across the whole population.
-
-    `histories` is the concatenated weekly element-set table for all objects.
-    Quarterly is the default because the catalog population changes slowly
-    and a quarterly field is far cheaper to compute than a weekly one.
-    """
+    """Debris density per shell per time period, across the whole population."""
     frame = add_geometry(histories).dropna(subset=["altitude_km", "EPOCH"])
     frame["period"] = frame["EPOCH"].dt.to_period(freq).dt.to_timestamp()
 

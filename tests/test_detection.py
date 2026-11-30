@@ -1,22 +1,4 @@
-"""
-Unit tests for the failure detector.
-
-Synthetic traces are used for most tests because we control exactly when
-the simulated satellite stops being maintained, so any disagreement is
-the detector's error rather than ambiguity in the ground truth.
-
-The synthetic generator is calibrated to REAL magnitudes measured from
-Space-Track on 2026-11-11, not to guessed ones:
-
-    Envisat maintenance burns : ~0.016 km/day at the 99th percentile
-    Envisat decay at 766 km   : ~0.001 km/day
-    pos_frac while maintained : 0.25 (Envisat), 0.09 (Terra)
-    pos_frac after cessation  : 0.018 (Envisat)
-
-An earlier version of this module assumed 0.3 km burns and 0.05 km/week
-decay. Both were wrong by more than an order of magnitude, which is why
-these constants are now pinned to observation.
-"""
+"""Unit tests for the failure detector on synthetic traces."""
 
 import sys
 from pathlib import Path
@@ -52,14 +34,7 @@ def synth_trace(
     noise_km=0.0004,
     seed=0,
 ):
-    """
-    Synthetic daily altitude trace at realistic magnitudes.
-
-    While maintained, each day has `burn_prob` chance of a small
-    orbit-raising burn. After `cessation_day` the burns stop.
-    `wind_down_days` ramps burn probability down linearly instead of
-    cutting it off, reproducing Terra's gradual pattern.
-    """
+    """Synthetic daily altitude trace at realistic magnitudes."""
     rng = np.random.default_rng(seed)
     altitude = start_altitude
     values = []
@@ -180,11 +155,7 @@ class TestFailureDetection:
         assert not result.failed
 
     def test_gradual_wind_down_is_not_called_failure(self):
-        """
-        The Terra case. Maintenance ends over roughly four years while the
-        spacecraft stays operational. The detector must separate this from
-        an abrupt failure rather than labelling both as dead.
-        """
+        """The Terra case."""
         trace = synth_trace(
             n_days=4380, cessation_day=2920, wind_down_days=1460, seed=9
         )
@@ -212,12 +183,7 @@ class TestFailureDetection:
         assert result.reason == "insufficient_history"
 
     def test_baseline_is_per_satellite(self):
-        """
-        Envisat ran at pos_frac 0.25 and Terra at 0.09, both while fully
-        maintained. A detector keyed to an absolute threshold would call
-        Terra dead for its entire life, so the baseline must be the
-        satellite's own.
-        """
+        """Baselines differ by satellite (Envisat ~0.25, Terra ~0.09)."""
         quiet = synth_trace(n_days=3650, burn_prob=0.09, cessation_day=None, seed=11)
         result = detect_failure(quiet)
         assert result.status == STATUS_ACTIVE
@@ -231,24 +197,14 @@ class TestFailureDetection:
 
     @pytest.mark.parametrize("noise", [0.0001, 0.0002, 0.0004])
     def test_robust_to_noise(self, noise):
-        """
-        Noise levels here stay below the daily decay rate (~0.001 km/day),
-        which is the regime real daily-median data occupies. Envisat's
-        post-failure pos_frac of 0.018 confirms noise rarely overcomes
-        decay once element sets are collapsed to daily medians.
-        """
+        """Noise below the daily decay rate (~0.001 km/day)."""
         trace = synth_trace(n_days=3650, cessation_day=1825, noise_km=noise, seed=12)
         result = detect_failure(trace)
         assert result.failed, f"missed cessation at noise={noise}"
 
     @pytest.mark.parametrize("burn_prob", [0.12, 0.25, 0.35])
     def test_robust_across_maintenance_rates(self, burn_prob):
-        """
-        Rates span what real maintained satellites actually show: Envisat
-        0.21, Terra 0.09, Aura 0.07 measured from Space-Track. An earlier
-        version of this test used 0.40, which no observed satellite
-        approaches and which now trips the noise-dominated guard.
-        """
+        """Manoeuvre rates spanning Envisat 0.21, Terra 0.09, Aura 0.07."""
         trace = synth_trace(
             n_days=3650, cessation_day=1825, burn_prob=burn_prob, seed=13
         )
@@ -257,14 +213,10 @@ class TestFailureDetection:
 
 
 class TestRealMagnitudes:
-    """Guards against regressing to the wrong order of magnitude."""
+    """Detection at measured burn and decay magnitudes."""
 
     def test_real_burn_size_is_detected(self):
-        """
-        Envisat's burns move SMA by ~0.016 km/day. The previous detector
-        used a 0.3 km magnitude threshold and found zero manoeuvres across
-        its entire operational life.
-        """
+        """Envisat's burns move SMA by ~0.016 km/day."""
         trace = synth_trace(n_days=2190, burn_km=0.016, cessation_day=None, seed=14)
         frac, _ = positive_delta_fraction(daily_series(trace))
         assert frac > 0.15, "burns at the real observed magnitude must register"
@@ -279,23 +231,10 @@ class TestRealMagnitudes:
 
 
 class TestKnownLimitations:
-    """
-    Tests that DOCUMENT where the method breaks rather than asserting it
-    works. Each one is a limitation stated in docs/methodology.md.
-    """
+    """Known failure modes of the frequency statistic."""
 
     def test_breaks_when_noise_exceeds_decay(self):
-        """
-        The frequency statistic assumes drag reliably pushes altitude down
-        each day, so positive days signal manoeuvres. Where observation
-        noise exceeds the daily decay, roughly half of all days read
-        positive whether or not the satellite is alive, and the signal
-        disappears.
-
-        This is the regime to watch for at high altitude, where decay is
-        slowest. Real Envisat at 766 km stays clear of it, but a satellite
-        at 1200 km might not.
-        """
+        """Noise above the decay rate pushes pos_frac towards 0.5."""
         noisy_dead = synth_trace(
             n_days=2190, cessation_day=0, decay_km_per_day=0.0005,
             noise_km=0.003, seed=16,
@@ -308,16 +247,7 @@ class TestKnownLimitations:
         assert not result.failed, "detector should not claim a failure it cannot see"
 
     def test_abstains_when_baseline_is_noise(self):
-        """
-        Above ~1000 km drag is so weak that observation noise decides the
-        sign of the daily change, and pos_frac sits near 0.5 whether the
-        satellite is alive or dead. Found in real Space-Track data: several
-        long-dead 1960s-70s payloads in the 1000-1200 km shell returned
-        baselines of 0.46-0.54, which the detector would otherwise have
-        read as vigorous station-keeping.
-
-        Real maintained satellites sit far lower: Envisat 0.21, Terra 0.09.
-        """
+        """At high altitude, alive and dead both read near 0.5."""
         noisy = synth_trace(
             n_days=3650, cessation_day=None, decay_km_per_day=0.0002,
             noise_km=0.004, burn_prob=0.0, seed=23,
@@ -330,11 +260,7 @@ class TestKnownLimitations:
         assert result.reason == "noise_dominated"
 
     def test_cannot_distinguish_drift_from_death_without_abruptness(self):
-        """
-        A satellite that stops manoeuvring looks identical to a failed one
-        on the frequency statistic alone. Only the SHAPE of the decline
-        separates them, which is why `transition_quarters` exists.
-        """
+        """Wind-down and failure differ only in transition length."""
         abrupt = detect_failure(
             synth_trace(n_days=4380, cessation_day=2920, seed=17)
         )

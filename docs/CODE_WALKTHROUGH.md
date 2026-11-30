@@ -279,8 +279,8 @@ Uses `CoxTimeVaryingFitter`, not `CoxPHFitter`.
 express a covariate that changes during observation. The time-varying fitter
 accepts counting-process format.
 
-Ridge penalisation (0.1) because the event count is modest relative to
-covariates. Warns when events-per-covariate falls below 10.
+Unpenalised by default; a ridge penalty on unstandardised covariates shrank
+every coefficient towards zero. Warns when events-per-covariate falls below 10.
 
 ### `check_proportional_hazards()`
 

@@ -1,14 +1,4 @@
-"""
-Rate-limited client for the Space-Track.org REST API.
-
-Space-Track enforces 30 requests/minute and 300 requests/hour. Exceeding
-these can get an account suspended, so every request passes through a
-token-bucket limiter rather than relying on fixed sleeps.
-
-Note on API classes: the legacy `tle` and `tle_latest` classes were
-deprecated and return 404 as of January 2026. This client uses `gp` and
-`gp_history`, which also expose SEMIMAJOR_AXIS and BSTAR directly.
-"""
+"""Rate-limited Space-Track API client with response caching."""
 
 import configparser
 import json
@@ -105,14 +95,7 @@ class SpaceTrackClient:
         LOGGER.info("Authenticated with Space-Track")
 
     def query(self, path, cache_key=None):
-        """
-        Run a query against basicspacedata and return a DataFrame.
-
-        `path` is the portion after /basicspacedata/query, e.g.
-        "class/gp_history/NORAD_CAT_ID/27386/orderby/EPOCH asc/format/json"
-
-        Results are cached on disk so repeated runs do not re-hit the API.
-        """
+        """Run a query against basicspacedata and return a DataFrame."""
         if cache_key:
             cache_file = self.cache_dir / f"{cache_key}.json"
             if cache_file.exists():
@@ -144,15 +127,7 @@ class SpaceTrackClient:
         return pd.DataFrame(payload)
 
     def get_satellite_history(self, norad_id, use_cache=True):
-        """
-        Full orbital element history for one object.
-
-        Returns a DataFrame with EPOCH parsed to datetime and the numeric
-        orbital columns cast to float.
-        """
-        # Only the columns the pipeline uses. A full gp_history record has
-        # ~40 fields; requesting four cuts the download by roughly ten times,
-        # which matters for long-lived objects.
+        """Full orbital element history for one object."""
         path = (
             f"class/gp_history/NORAD_CAT_ID/{norad_id}"
             f"/orderby/EPOCH asc"

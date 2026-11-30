@@ -1,0 +1,6 @@
+wrote report/figures/fig_detector.pdf
+wrote report/figures/fig_environment.pdf
+wrote report/figures/fig_km.pdf
+wrote report/figures/fig_confounding.pdf
+wrote report/figures/fig_forest.pdf
+wrote report/figures/fig_pricing.pdf

@@ -1,30 +1,4 @@
-"""
-Build the survival panel from per-satellite summaries.
-
-`panel.build_panel` takes raw element-set histories. That is the right
-entry point when the histories are already local, but transferring tens
-of millions of element sets just to derive a few thousand panel rows is
-wasteful. This module builds the identical panel from the aggregated
-form: one summary row per satellite, plus the density and solar panels.
-
-The counting-process format is unchanged -- one row per satellite per
-quarter as (t_start, t_stop, event] -- so everything downstream in
-`models.py` works the same either way.
-
-Censoring rules, which are the substantive decisions here:
-
-  failed_abrupt              event = 1 on the final row. A genuine failure.
-  maintenance_ended_gradual  censored at cessation. The spacecraft was
-                             still operational when orbit maintenance
-                             stopped, so we observe it up to that point
-                             and know nothing after. Treating it as a
-                             failure would import the Terra error into
-                             the model.
-  active                     censored at study end.
-  abstain                    excluded. The detector could not form a
-                             view, and inventing one would be worse than
-                             dropping the satellite.
-"""
+"""Counting-process panel built from per-satellite detection summaries."""
 
 import logging
 
@@ -35,10 +9,6 @@ LOGGER = logging.getLogger(__name__)
 
 STUDY_END = pd.Timestamp("2026-10-01")
 
-# NOAA's observed solar-cycle file reports F10.7 as -1 before October 2004,
-# so the panel starts there rather than imputing a covariate across the
-# first eleven quarters. Detection baselines still use each satellite's
-# full history; only the modelling window is clipped.
 STUDY_START = pd.Timestamp("2004-10-01")
 
 
@@ -57,25 +27,7 @@ def build_panel_from_summary(
     study_end=STUDY_END,
     min_quarters=4,
 ):
-    """
-    Assemble the modelling table.
-
-    Parameters
-    ----------
-    summary : DataFrame
-        One row per satellite with columns:
-            norad_id, shell, altitude_km, inclination, launch_date,
-            first_quarter, last_quarter, status, cessation_quarter,
-            mass_class
-    density_panel : DataFrame
-        Columns period, shell, density.
-    solar_flux : DataFrame, optional
-        Columns period, f107.
-
-    Returns
-    -------
-    DataFrame in counting-process format.
-    """
+    """Assemble the modelling table."""
     rows = []
     skipped = {"abstain": 0, "too_short": 0, "no_quarters": 0}
 

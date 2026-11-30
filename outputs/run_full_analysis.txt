@@ -1,0 +1,129 @@
+
+==========================================================================
+PRICING ORBITAL RISK - FULL PIPELINE ON REAL DATA
+==========================================================================
+
+Population      535 satellites
+Density panel   1000 shell-quarters, 2002-01-01 to 2026-10-01
+Solar flux      89 quarters, F10.7 66 to 214
+
+Detector verdicts across the population:
+    abstain                       248  (46.4%)
+    maintenance_ended_gradual     115  (21.5%)
+    failed_abrupt                  93  (17.4%)
+    active                         79  (14.8%)
+
+==========================================================================
+1. SURVIVAL PANEL
+==========================================================================
+12,793 rows | 264 satellites | 83 events | 68.6% censored | median follow-up 43 quarters
+
+Events per covariate: 20.8 (rule of thumb wants >= 10)
+
+Shell composition:
+             satellites  events  density
+shell                                   
+1000-1200km          17       8     6.19
+1200-1500km          37       7     5.71
+1500-2000km          22       0     1.73
+400-500km             3       1    10.60
+500-600km            23      13     9.03
+600-700km            43      19    13.81
+700-800km            45      11    24.14
+800-900km            41      17    23.14
+900-1000km           33       7    16.16
+
+==========================================================================
+2. COX PROPORTIONAL HAZARDS
+==========================================================================
+Train    9,996 rows   52 events
+Test     2,797 rows   31 events
+
+  covariate        coef     hazard ratio      se        p
+  ------------------------------------------------------------
+  density         +0.0287      1.029    0.0203    0.1590 
+  f107            +0.0399      1.041    0.0061    0.0000 ***
+  age_years       -0.0559      0.946    0.0231    0.0154 *
+  altitude_km     -0.0012      0.999    0.0006    0.0498 *
+
+  Concordance (fit)   0.713
+  Concordance (test)  0.515
+
+  PH assumption: 2/4 covariates violate (p<0.05)
+    age_years      p=0.0004
+    f107           p=0.0013
+
+  Density effect, full panel, with and without adjustment:
+    density only             HR 1.035  [1.012, 1.059]  p=0.0031
+    + altitude               HR 0.998  [0.969, 1.028]  p=0.9005
+    + altitude, age, f107    HR 0.986  [0.957, 1.016]  p=0.3612
+    corr(density, altitude) = -0.68
+
+==========================================================================
+3. WEIBULL AFT
+==========================================================================
+  Shape rho = 2.48
+  Fitted on 264 satellites, 83 events.
+
+==========================================================================
+4. LOGISTIC BASELINE
+==========================================================================
+  9,996 rows, 177 positives (1.8%)
+  Standardised coefficients:
+    density        +0.1655
+    f107           +0.9994
+    age_years      -0.4703
+    altitude_km    -0.8154
+
+  Concordance, logistic  0.696
+  Concordance, Cox       0.713
+  Difference (Cox - logistic) +0.017
+
+==========================================================================
+5. PRICING
+==========================================================================
+
+  Observed cessation rate, whole panel: 2.587% per satellite-year
+  (published in-orbit loss rates: 1-3% per year)
+
+      shell  satellites  events  exposure_years  density  empirical_rate  modelled_rate  ratio      verdict
+1000-1200km          17       8        201.9011   6.1900          0.0396         0.0555 0.6526   overpriced
+1200-1500km          37       7        607.5027   5.7100          0.0115         0.0161 0.1898   overpriced
+1500-2000km          22       0        434.1923   1.7300          0.0000         0.0000 0.0000   overpriced
+  400-500km           3       1         37.8764  10.6000          0.0264         0.0370 0.4349   overpriced
+  500-600km          23      13        282.9478   9.0300          0.0459         0.0643 0.7567   overpriced
+  600-700km          43      19        362.1841  13.8100          0.0525         0.0734 0.8640 roughly fair
+  700-800km          45      11        438.1593  24.1400          0.0251         0.0351 0.4135   overpriced
+  800-900km          41      17        500.6429  23.1400          0.0340         0.0475 0.5593   overpriced
+ 900-1000km          33       7        343.3544  16.1600          0.0204         0.0285 0.3358   overpriced
+
+  Market flat rate: 8.5% of insured value per year
+  Premium = empirical rate x 1.4 (loading for correlated losses)
+
+  Calibration check - Weibull vs empirical:
+    1000-1200km   empirical 0.0396   Weibull 0.0957   ratio 2.4x
+    1200-1500km   empirical 0.0115   Weibull 0.0830   ratio 7.2x
+    1500-2000km   empirical 0.0000   Weibull 0.0769   ratio nanx
+    400-500km     empirical 0.0264   Weibull 0.1284   ratio 4.9x
+    500-600km     empirical 0.0459   Weibull 0.1215   ratio 2.6x
+    600-700km     empirical 0.0525   Weibull 0.1218   ratio 2.3x
+    700-800km     empirical 0.0251   Weibull 0.1251   ratio 5.0x
+    800-900km     empirical 0.0340   Weibull 0.1207   ratio 3.6x
+    900-1000km    empirical 0.0204   Weibull 0.1080   ratio 5.3x
+  Weibull not used for pricing: duration is measured from study entry,
+  not launch, so absolute rates are biased upward.
+
+==========================================================================
+6. WRITING OUTPUTS
+==========================================================================
+  data/processed/real_panel.csv
+  data/processed/real_pricing_comparison.csv
+  data/processed/real_cox_coefficients.csv
+  data/processed/real_density_adjustment.csv
+  data/figures/real_results.png
+  data/figures/real_density_evolution.png
+
+==========================================================================
+DONE
+==========================================================================
+264 satellites | 83 failures | concordance 0.713

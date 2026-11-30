@@ -1,24 +1,5 @@
 #!/usr/bin/env python3
-"""
-Validate the failure detector against satellites with documented outcomes.
-
-Run:
-    python scripts/validate_detector.py
-
-Requires config.ini with Space-Track credentials. Produces
-data/figures/detector_validation.png and prints detected cessation dates
-against documented ones.
-
-The test set is deliberately small and hand-picked: these are satellites
-whose end-of-life circumstances are a matter of public record, so any
-disagreement is the detector's fault rather than ambiguity in the truth.
-
-Terra is the important case. It is still operational in 2026, but NASA
-ended its orbit maintenance around 2020. On the frequency statistic alone
-it is indistinguishable from a dead satellite, so the detector must
-classify it as a gradual wind-down rather than a failure. Getting Terra
-right is a harder test than getting Envisat right.
-"""
+"""Detector validation pulled live from Space-Track (needs config.ini)."""
 
 import logging
 import sys
@@ -83,7 +64,7 @@ def plot_satellite(axes, hist, name, documented, detection):
 
     ax_alt.plot(daily["date"], daily["altitude_km"], linewidth=0.7, color="#1f77b4")
     ax_alt.set_ylabel("Altitude (km)")
-    ax_alt.set_title(f"{name} (#{detection.norad_id}) — altitude", fontsize=10)
+    ax_alt.set_title(f"{name} (#{detection.norad_id}) - altitude", fontsize=10)
 
     if not activity.empty:
         ax_freq.plot(
@@ -98,7 +79,7 @@ def plot_satellite(axes, hist, name, documented, detection):
             label=f"Baseline {detection.baseline_pos_frac:.2f}",
         )
     ax_freq.set_ylabel("Fraction of days with altitude rise")
-    ax_freq.set_title(f"{name} — manoeuvre frequency ({detection.status})", fontsize=10)
+    ax_freq.set_title(f"{name} - manoeuvre frequency ({detection.status})", fontsize=10)
 
     for ax in (ax_alt, ax_freq):
         if documented:

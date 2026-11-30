@@ -1,17 +1,5 @@
 #!/usr/bin/env python3
-"""
-Decode the packed per-satellite detection results into a population CSV.
-
-The detector runs at the data source (see docs/methodology.md, "Running
-detection at the source"), because transferring tens of millions of
-element sets to derive a few hundred summary rows is wasteful. Each
-satellite comes back as a single pipe-delimited record:
-
-    id|shell|alt|incl|launchYYMM|status|cessYYQ|firstYYQ|lastYYQ|rcs|base|trans
-
-Reads data/processed/raw_population_packed.txt (semicolon-separated
-records, any number of lines) and writes real_population_summary.csv.
-"""
+"""Decode the packed population detection output into a summary CSV."""
 
 import sys
 from pathlib import Path
@@ -26,17 +14,7 @@ SHELL_EDGES = [200, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 2000]
 
 
 def shell_from_altitude(altitude_km):
-    """
-    Assign a shell from the MEASURED orbit, not the catalogue summary.
-
-    SATCAT's APOGEE/PERIGEE are a single current-or-final snapshot, while
-    the detector's altitude is the median over the satellite's observed
-    life. Where they disagree the measurement wins: the real population
-    contained objects SATCAT places in a LEO shell whose measured
-    semi-major axis is ~20,000 km, which would otherwise have been pooled
-    with genuine LEO satellites and corrupted that shell's density
-    covariate.
-    """
+    """Assign a shell from the measured altitude rather than the catalogue value."""
     for lower, upper in zip(SHELL_EDGES[:-1], SHELL_EDGES[1:]):
         if lower <= altitude_km < upper:
             return f"{lower}-{upper}km"
@@ -54,7 +32,7 @@ OUT = Path("data/processed/real_population_summary.csv")
 
 
 def _year(yy):
-    """Two-digit year -> four digits. Catalogue spans 1957-2026."""
+    """Two-digit year -> four digits."""
     yy = int(yy)
     return 1900 + yy if yy >= 50 else 2000 + yy
 
@@ -117,10 +95,6 @@ def main():
 
     frame = decode(RAW.read_text())
 
-    # Noise guard, applied here as well as in the detector so that records
-    # produced before the guard existed are treated consistently. A baseline
-    # near 0.5 means observation noise, not manoeuvres, decides the sign of
-    # the daily altitude change, so the verdict carries no information.
     noisy = frame["baseline_pos_frac"] > 0.45
     if noisy.any():
         print(f"  {int(noisy.sum())} satellites reclassified as noise_dominated "
@@ -129,11 +103,6 @@ def main():
         frame.loc[noisy, "cessation_quarter"] = pd.NaT
         frame.loc[noisy, "transition_quarters"] = None
 
-    # Observation-window fallbacks. A satellite still maintaining its orbit
-    # has no cessation date, and in the packed form it may carry no explicit
-    # window either. For those the window is its whole tracked life: from
-    # launch to the study end. Satellites with a cessation date always carry
-    # an explicit window, so this only ever fills in censored records.
     missing_first = frame["first_quarter"].isna()
     if missing_first.any():
         print(f"  {int(missing_first.sum())} records took launch date as window start")
@@ -147,9 +116,6 @@ def main():
 
     frame = frame.dropna(subset=["first_quarter", "last_quarter"])
 
-    # Keep only objects whose measured orbit is inside the study range. The
-    # detector already abstains below 400 km; this also removes objects the
-    # catalogue mislabels as LEO.
     in_range = frame["altitude_km"].between(400, 2000)
     if not in_range.all():
         bad = frame.loc[~in_range, ["norad_id", "altitude_km", "catalogue_shell"]]

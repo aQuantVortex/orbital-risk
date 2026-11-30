@@ -1,54 +1,4 @@
-"""
-Failure labelling from orbital behaviour.
-
-The premise: an operational satellite in LEO fights atmospheric drag by
-periodically raising its orbit. When active orbit maintenance ends, the
-raising stops and the altitude trace becomes monotonic decay. Detecting
-that transition gives labels for the whole population on a uniform
-definition, rather than inheriting the reporting bias of curated failure
-registries, which cover mostly large, insured, Western spacecraft.
-
-WHAT THE REAL DATA CHANGED
---------------------------
-An earlier version of this module looked for individual orbit-raising
-burns above a fixed altitude threshold (0.3 km). Validation against real
-Space-Track `gp_history` showed that threshold is wrong by roughly a
-factor of twenty: Envisat's real maintenance burns move semi-major axis
-by about 0.016 km/day at the 99th percentile. The magnitude-threshold
-detector found ZERO manoeuvres across Envisat's entire operational life
-and would have silently discarded a documented failure.
-
-What does work is manoeuvre FREQUENCY. Measured on Envisat:
-
-    fraction of days with a positive altitude change
-      before 2012-04-08 (documented contact loss) : 0.251
-      after                                        : 0.018
-
-That is the statistic this module now uses.
-
-MAINTENANCE CESSATION IS NOT THE SAME AS FAILURE
-------------------------------------------------
-Terra (NORAD 25994) is operational as of 2026 — instruments working,
-data downlinked — but NASA ended its orbit maintenance around 2020 and
-let it drift from its 10:30 mean local time. Its positive-delta fraction
-reads 0.019 in 2021 and 0.000 in 2026, which is indistinguishable from a
-dead satellite on the frequency statistic alone.
-
-The discriminator is ABRUPTNESS. Envisat collapsed from 0.24 to 0.04 in
-a single quarter. Terra declined over roughly four years (0.31, 0.30,
-0.24, 0.12, 0.019). A failure is a step; a planned wind-down is a ramp.
-
-The detector therefore reports two things: whether maintenance ceased,
-and whether it ceased abruptly. Only abrupt cessation is labelled as a
-probable failure. Gradual cessation is labelled separately so the
-modelling stage can decide how to treat it rather than having the
-ambiguity hidden inside a boolean.
-
-Caveat still handled: objects below roughly 400 km decay quickly under
-drag whether or not they are healthy, and some (GOCE) use continuous
-low-thrust propulsion that makes the frequency statistic meaningless.
-`min_altitude_km` excludes that regime.
-"""
+"""End-of-maintenance detection from semi-major axis history."""
 
 import logging
 from dataclasses import dataclass, asdict
@@ -87,13 +37,7 @@ class DetectionResult:
 
 
 def daily_series(history):
-    """
-    Collapse an element-set history to one median altitude per day.
-
-    Space-Track may hold several element sets per object per day, and
-    individual fits carry noise well above the real day-to-day change.
-    Taking the daily median suppresses that without touching the signal.
-    """
+    """Collapse an element-set history to one median altitude per day."""
     frame = history.copy()
 
     if "altitude_km" not in frame.columns:
@@ -117,16 +61,7 @@ def daily_series(history):
 
 
 def positive_delta_fraction(daily, max_gap_days=3):
-    """
-    Fraction of consecutive days on which altitude rose.
-
-    Drag pulls altitude down continuously, so on an unmaintained
-    satellite almost every day is negative. Orbit-raising produces the
-    positive days. Gaps longer than `max_gap_days` are skipped, since a
-    rise across a long gap says nothing about a single manoeuvre.
-
-    Returns (fraction, n_comparisons).
-    """
+    """Fraction of consecutive days on which altitude rose."""
     if len(daily) < 2:
         return np.nan, 0
 
@@ -144,13 +79,7 @@ def positive_delta_fraction(daily, max_gap_days=3):
 
 
 def quarterly_activity(daily, min_days=8, max_gap_days=3):
-    """
-    Positive-delta fraction and median altitude, per calendar quarter.
-
-    Quarterly is the natural resolution: it is long enough that the
-    fraction is stable, and short enough to date a transition usefully.
-    Quarters with fewer than `min_days` usable comparisons are dropped.
-    """
+    """Positive-delta fraction and median altitude, per calendar quarter."""
     if len(daily) < 2:
         return pd.DataFrame(columns=["period", "pos_frac", "altitude_km", "n_days"])
 
@@ -187,47 +116,7 @@ def detect_failure(
     min_altitude_km=400,
     min_quarters=16,
 ):
-    """
-    Detect end of orbit maintenance for one satellite.
-
-    Parameters
-    ----------
-    history : DataFrame
-        Element sets for one object, with EPOCH and SEMIMAJOR_AXIS or
-        altitude_km, plus NORAD_CAT_ID.
-    baseline_quarters : int
-        Quarters used to establish the satellite's own maintenance rate.
-        A per-object baseline is essential: Envisat ran at roughly 0.25
-        while Terra ran at roughly 0.09, both while fully maintained, so
-        no single absolute threshold separates them.
-    quiet_quarters : int
-        Consecutive quarters below the drop threshold before cessation
-        is called.
-    drop_ratio : float
-        Fraction of baseline below which activity counts as ceased.
-    abrupt_quarters : int
-        A decline completing within this many quarters is treated as a
-        failure; slower declines are treated as a planned wind-down.
-        Four quarters sits well inside the observed gap: Envisat's
-        decline took one quarter, Terra's took about twelve.
-    min_baseline_frac : float
-        If the satellite never showed this much activity, it was never
-        station-keeping and the detector abstains.
-    max_baseline_frac : float
-        Upper guard. A baseline near 0.5 means observation noise, not
-        manoeuvres, is deciding the sign of the daily change, so the
-        statistic is uninformative and the detector abstains. Observed in
-        real data above ~1000 km where drag is weakest.
-    min_altitude_km : float
-        Below this, drag decay is rapid regardless of health and some
-        craft use continuous low thrust, so the detector abstains.
-    min_quarters : int
-        Minimum observed quarters for any verdict.
-
-    Returns
-    -------
-    DetectionResult
-    """
+    """Detect end of orbit maintenance for one satellite."""
     norad_id = int(history["NORAD_CAT_ID"].iloc[0])
 
     def result(status, **kwargs):
@@ -280,20 +169,7 @@ def classify_activity(
     min_altitude_km=400,
     min_quarters=16,
 ):
-    """
-    Decision logic, separated from the daily aggregation.
-
-    Takes an activity table with columns period, pos_frac, altitude_km
-    (the output of `quarterly_activity`) and returns a DetectionResult.
-
-    Kept separate so the classifier can be run against an activity table
-    computed elsewhere — for instance one aggregated at the data source
-    to avoid transferring millions of element sets — and so the decision
-    rules can be tested without synthesising daily traces.
-
-    `daily` is optional and only used to fit the post-cessation decay
-    slope, which is corroboration rather than part of the decision.
-    """
+    """Decision logic, separated from the daily aggregation."""
 
     def result(status, **kwargs):
         defaults = dict(
@@ -334,15 +210,6 @@ def classify_activity(
             n_periods=n_periods,
         )
 
-    # Noise-dominated regime. The statistic assumes drag reliably pushes
-    # altitude down each day, so a positive day signals a manoeuvre. Where
-    # observation noise exceeds the daily decay, roughly half of all days
-    # read positive whether or not the satellite is alive, and the sign
-    # carries no information. That is what a baseline near 0.5 means.
-    #
-    # This showed up in real data above ~1000 km, where decay is slowest:
-    # several long-dead 1960s-70s payloads returned baselines of 0.46-0.54.
-    # The detector abstains rather than reading noise as station-keeping.
     if baseline > max_baseline_frac:
         return result(
             STATUS_ABSTAIN,
@@ -375,14 +242,6 @@ def classify_activity(
 
     cessation_epoch = pd.Timestamp(activity["period"].iloc[cessation_index])
 
-    # How long the decline took: quarters between the last quarter at
-    # near-full rate and the first quarter below threshold.
-    #
-    # Measured on a 3-quarter rolling median rather than the raw series.
-    # Quarterly pos_frac is noisy enough that a single high quarter part
-    # way down a multi-year ramp would otherwise make a gradual wind-down
-    # look abrupt, which is exactly the Terra-versus-Envisat distinction
-    # this number has to carry.
     smoothed = (
         activity["pos_frac"]
         .rolling(3, center=True, min_periods=1)
@@ -434,12 +293,7 @@ def detect_population(histories, **kwargs):
 
 
 def validate_against_known(detections, known_outcomes, tolerance_days=180):
-    """
-    Score detections against independently documented outcomes.
-
-    `known_outcomes` maps NORAD ID -> documented cessation date, or None
-    for satellites known to be still maintained.
-    """
+    """Score detections against independently documented outcomes."""
     rows = []
     for norad_id, true_date in known_outcomes.items():
         match = detections[detections["norad_id"] == norad_id]

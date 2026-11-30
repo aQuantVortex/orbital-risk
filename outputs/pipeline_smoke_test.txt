@@ -1,0 +1,53 @@
+======================================================================
+PIPELINE SMOKE TEST - SYNTHETIC DATA, NOT RESULTS
+======================================================================
+
+[1/6] Generating synthetic population...
+      160 satellites, 537,729 daily rows
+      Outcomes: {'active': 73, 'failed': 71, 'wind_down': 16}
+      Maintenance rates span 0.08 to 0.28
+
+[2/6] Running failure detection...
+      Status counts: {'active': 80, 'failed_abrupt': 59, 'maintenance_ended_gradual': 21}
+      TP=58  FP=1  FN=13
+      Precision 0.983 | Recall 0.817
+      Gradual wind-downs correctly separated: 15/16 (the Terra case)
+
+[3/6] Building survival panel...
+      5,173 satellite-quarter rows
+      160 objects, 59 events
+      Censoring rate: 63.1%
+
+[4/6] Fitting models...
+
+      Cox proportional hazards:
+        density        coef +0.3358  HR 1.399  p 0.0029
+        f107           coef -0.0037  HR 0.996  p 0.4158
+        age_years      coef -71.8481  HR 0.000  p 0.3308
+        altitude_km    coef +0.0018  HR 1.002  p 0.2229
+
+      Planted density effect, full panel: HR 1.40, p 0.0029 -> RECOVERED
+
+      Concordance  0.992
+
+      NOTE: 59 events for 4 covariates (rule of thumb wants >=40).
+      PH assumption violated for 2/4 covariates
+      Weibull shape rho 37.98 (plumbing check only; synthetic
+      lifetimes start at day 900, so the shape is not meaningful)
+      Logistic baseline: 5173 rows, 193 positives
+
+[5/6] Pricing layer...
+
+    shell  modelled_rate  market_rate    ratio      verdict
+600-700km       0.095442        0.085 1.122844 roughly fair
+700-800km       0.083787        0.085 0.985726 roughly fair
+800-900km       0.045074        0.085 0.530284   overpriced
+500-600km       0.036292        0.085 0.426961   overpriced
+
+[6/6] Writing figure...
+      Written to data/figures/pipeline_smoke_test.png
+
+======================================================================
+Pipeline runs end to end. Figures are synthetic; next step is
+the same chain on the real Space-Track population.
+======================================================================

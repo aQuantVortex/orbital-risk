@@ -1,18 +1,4 @@
-"""
-Bulk ingestion with stratified sampling.
-
-The full gp_history archive holds 138M+ element sets, which is far beyond
-what the 30 req/min rate limit allows us to pull. Two reductions make the
-problem tractable without losing information:
-
-  1. Stratified object sampling. Sample objects by altitude shell so every
-     shell is represented, rather than taking whatever the catalog returns
-     first (which over-represents whichever constellation launched most).
-
-  2. Weekly epoch decimation. Space-Track may hold several element sets per
-     object per day. Orbital elements change slowly, so resampling to weekly
-     means loses almost nothing and cuts volume by ~1-2 orders of magnitude.
-"""
+"""Stratified sampling and epoch decimation for Space-Track pulls."""
 
 import logging
 from pathlib import Path
@@ -24,19 +10,11 @@ from .features import shell_from_altitude
 
 LOGGER = logging.getLogger(__name__)
 
-# Altitude shells in km. Boundaries chosen around known population
-# concentrations; sensitivity to these boundaries is tested in the
-# evaluation stage (see docs/methodology.md).
 SHELL_EDGES = [200, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500, 2000]
 
 
 def stratified_object_sample(satcat, per_shell=60, random_state=42):
-    """
-    Pick objects for the study population, balanced across altitude shells.
-
-    `satcat` must contain NORAD_CAT_ID and APOGEE/PERIGEE (km). Objects
-    outside the LEO range defined by SHELL_EDGES are dropped.
-    """
+    """Pick objects for the study population, balanced across altitude shells."""
     frame = satcat.copy()
     for col in ("APOGEE", "PERIGEE"):
         frame[col] = pd.to_numeric(frame.get(col), errors="coerce")
@@ -66,12 +44,7 @@ def stratified_object_sample(satcat, per_shell=60, random_state=42):
 
 
 def decimate_weekly(history):
-    """
-    Resample one object's element history to one row per ISO week.
-
-    Takes the last element set in each week, which is the most refined
-    estimate available for that period.
-    """
+    """Resample one object's element history to one row per ISO week."""
     if history.empty:
         return history
     frame = history.dropna(subset=["EPOCH"]).set_index("EPOCH")
@@ -80,12 +53,7 @@ def decimate_weekly(history):
 
 
 def ingest_population(client, norad_ids, out_dir="data/processed"):
-    """
-    Pull and decimate histories for a list of objects.
-
-    Writes one parquet file per object so a failed run can be resumed
-    without re-querying what is already on disk.
-    """
+    """Pull and decimate histories for a list of objects."""
     out_path = Path(out_dir) / "histories"
     out_path.mkdir(parents=True, exist_ok=True)
 

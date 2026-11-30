@@ -23,3 +23,11 @@ data/processed/satellites/
 # Real CelesTrak responses kept so --offline works from a clean clone
 !data/raw/celestrak/
 !data/raw/celestrak/**
+
+# LaTeX build files
+report/*.aux
+report/*.log
+report/*.fls
+report/*.fdb_latexmk
+report/*.out
+report/build.log

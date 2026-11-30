@@ -1,0 +1,19 @@
+ENVISAT CASE STUDY
+========================================================
+  Element sets            29,574
+  Quarters observed       100
+  Span                    2002-01-01 to 2026-10-01
+  Altitude                787.6 -> 761.5 km
+
+  Manoeuvre freq (alive)  0.244   over 42 quarters
+  Manoeuvre freq (dead)   0.018   over 58 quarters
+  Ratio                   13.6x
+
+  Baseline (own history)  0.212
+  Verdict                 failed_abrupt
+  Decline duration        1 quarter
+  Detected cessation      2012-04-01
+  Documented              2012-04-08
+  Error                   -7 days (the quarter boundary)
+========================================================
+Figure: data/figures/envisat_case_study.png
