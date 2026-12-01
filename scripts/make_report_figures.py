@@ -33,9 +33,8 @@ MARKET_RATE = 0.085
 INK = "#191919"
 MUTED = "#666666"
 GRID = "#e6e6e6"
-BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
-BLUE_RAMP = ["#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0",
-             "#2370cd", "#1b64be", "#1757ac", "#0e3d7e"]
+CHARCOAL = "#3a3a3a"
+BRICK, TEAL, OCHRE = "#b4442a", "#008a72", "#a9821a"
 
 plt.rcParams.update({
     "font.family": "STIXGeneral",
@@ -102,17 +101,17 @@ def fig_detector():
         ax.plot(daily["EPOCH"], daily["alt"], color=INK, lw=0.6)
         ax.set_ylabel("Mean altitude (km)")
         ax.set_title(f"{name}", loc="left", fontweight="bold")
-        ax.axvline(detected, color=ORANGE, lw=1.0)
+        ax.axvline(detected, color=BRICK, lw=1.0)
         if name == "Envisat":
             ax.annotate("planned orbit lowering\n(Oct 2010)", xy=(pd.Timestamp("2010-10-01"), 776),
                         xytext=(pd.Timestamp("2003-06-01"), 772), fontsize=6.5, color=MUTED,
                         arrowprops=dict(arrowstyle="-", color=MUTED, lw=0.6))
 
         ax = axes[1, col]
-        ax.bar(q["period"], q["pos_frac"], width=80, color=BLUE, lw=0)
+        ax.bar(q["period"], q["pos_frac"], width=80, color=CHARCOAL, lw=0)
         ax.axhline(baseline, color=INK, lw=0.8, ls=(0, (4, 2)))
         ax.axhline(cutoff, color=MUTED, lw=0.8, ls=(0, (1, 1.5)))
-        ax.axvline(detected, color=ORANGE, lw=1.0)
+        ax.axvline(detected, color=BRICK, lw=1.0)
         x_text = q["period"].max() + pd.Timedelta(days=400)
         box = dict(facecolor="white", edgecolor="none", pad=0.6)
         ax.text(x_text, baseline, f"baseline {baseline:.3f}", color=INK, fontsize=6.5,
@@ -128,7 +127,7 @@ def fig_detector():
                  (f"\n{doc_label} {pd.Timestamp(documented):%d %b %Y}" if documented else
                   f"\nwind-down over {row['transition_quarters']:.0f} quarters"))
         axes[1, col].text(detected + pd.Timedelta(days=150), 0.47, label,
-                          color=ORANGE, fontsize=6.5, va="top")
+                          color=BRICK, fontsize=6.5, va="top")
 
     save(fig, "fig_detector")
 
@@ -147,7 +146,7 @@ def fig_environment():
     x = mdates.date2num(grid.columns.to_pydatetime())
     x_edges = np.append(x, x[-1] + 91)
     cmap = matplotlib.colors.LinearSegmentedColormap.from_list(
-        "blue", ["#f3f8fe", "#9dc8f7", "#338ced", "#1757ac", "#0e3d7e"])
+        "warm", ["#fbf7ef", "#ecd29a", "#cf8a3c", "#a8442a", "#5c2316"])
     mesh = ax.pcolormesh(x_edges, np.arange(len(shells) + 1), np.log10(grid.values),
                          cmap=cmap, shading="flat", rasterized=True)
     ax.set_yticks(np.arange(len(shells)) + 0.5)
@@ -166,7 +165,7 @@ def fig_environment():
     cb.ax.tick_params(labelsize=6.5)
     panel_label(ax, "(a) Tracked-object density by shell")
 
-    ax2.plot(mdates.date2num(solar["period"].dt.to_pydatetime()), solar["f107"], color=ORANGE, lw=1.0)
+    ax2.plot(mdates.date2num(solar["period"].dt.to_pydatetime()), solar["f107"], color=BRICK, lw=1.0)
     ax2.set_ylabel("F10.7 (sfu)")
     panel_label(ax2, "(b) Solar radio flux")
 
@@ -189,7 +188,7 @@ def fig_km():
 
     last["band"] = last["shell"].map(band)
     fig, ax = plt.subplots(figsize=(COL, 2.3))
-    for colour, name in zip([BLUE, ORANGE, AQUA], ["below 700 km", "700-1000 km", "above 1000 km"]):
+    for colour, name in zip([BRICK, OCHRE, TEAL], ["below 700 km", "700-1000 km", "above 1000 km"]):
         sub = last[last["band"] == name]
         km = KaplanMeierFitter().fit(sub["years"], sub["event"])
         sf = km.survival_function_.iloc[:, 0]
@@ -216,7 +215,7 @@ def fig_confounding():
     for ax, xcol, xlabel in [(axes[0], "density", "Median density (objects/km)"),
                              (axes[1], "altitude_km", "Median altitude (km)")]:
         size = 8 + pricing["exposure_years"] / 8
-        ax.scatter(pricing[xcol], pricing["rate_pct"], s=size, color=BLUE,
+        ax.scatter(pricing[xcol], pricing["rate_pct"], s=size, color=CHARCOAL,
                    edgecolor="white", linewidth=0.8, zorder=3)
         r = np.corrcoef(pricing[xcol], pricing["rate_pct"])[0, 1]
         ax.text(0.97, 0.95, f"r = {r:+.2f}", transform=ax.transAxes, ha="right", va="top",
@@ -273,12 +272,12 @@ def fig_forest():
     y = np.arange(len(rows))[::-1].astype(float)
     y[3:] -= 0.6
     for yi, (label, hr, lo, hi, p, kind) in zip(y, rows):
-        colour = ORANGE if (kind == "main" and p < 0.05) else (BLUE if kind == "main" else INK)
+        colour = BRICK if (kind == "main" and p < 0.05) else (TEAL if kind == "main" else INK)
         ax.plot([lo, hi], [yi, yi], color=colour, lw=1.1, solid_capstyle="round")
         ax.plot(hr, yi, "o", ms=4.2, color=colour, mec="white", mew=0.7, zorder=3)
         ax.text(1.115, yi, f"{hr:.3f}", va="center", fontsize=6.5, color=INK)
         ax.text(1.17, yi, f"{p:.3f}" if p >= 0.001 else "<0.001", va="center", fontsize=6.5,
-                color=ORANGE if p < 0.05 else MUTED)
+                color=BRICK if p < 0.05 else MUTED)
     ax.axvline(1.0, color=MUTED, lw=0.8, ls=(0, (3, 2)))
     ax.set_yticks(y)
     ax.set_yticklabels([r[0] for r in rows])
@@ -303,12 +302,12 @@ def fig_pricing():
 
     fig, ax = plt.subplots(figsize=(COL, 2.2))
     y = np.arange(len(pricing))
-    ax.barh(y, pricing["pct"], height=0.62, color=BLUE, lw=0)
+    ax.barh(y, pricing["pct"], height=0.62, color=CHARCOAL, lw=0)
     for yi, (_, row) in zip(y, pricing.iterrows()):
         ax.text(row["pct"] + 0.12, yi, f"{row['pct']:.1f}%", va="center", fontsize=6.5, color=INK)
         ax.text(9.55, yi, f"{row['density']:.1f}", va="center", ha="right", fontsize=6.5, color=MUTED)
-    ax.axvline(MARKET_RATE * 100, color=ORANGE, lw=1.2)
-    ax.text(MARKET_RATE * 100 - 0.1, -0.55, "market 8.5%", color=ORANGE,
+    ax.axvline(MARKET_RATE * 100, color=BRICK, lw=1.2)
+    ax.text(MARKET_RATE * 100 - 0.1, -0.55, "market 8.5%", color=BRICK,
             fontsize=6.5, ha="right", va="bottom")
     ax.text(9.55, -0.55, "obj/km", ha="right", va="bottom", fontsize=6.5, color=MUTED)
     ax.set_yticks(y)
