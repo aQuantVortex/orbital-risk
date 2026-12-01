@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Refit the adjusted Cox model across shell, window and population choices."""
 
+import os
 import sys
 import warnings
 from pathlib import Path
@@ -12,7 +13,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 
 from src.models import evaluate_cox, fit_cox
 from src.panel_summary import build_panel_from_summary

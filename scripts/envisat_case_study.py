@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Envisat case study: detection signal around the April 2012 loss of contact."""
 
+import os
 import sys
 import warnings
 from pathlib import Path
@@ -12,7 +13,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 warnings.filterwarnings("ignore")
 
 from src.failure_detection import classify_activity

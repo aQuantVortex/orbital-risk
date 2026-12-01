@@ -8,6 +8,7 @@ Usage: python scripts/analyse_satellite.py NORAD_ID [--history FILE] [--offline]
 import argparse
 import json
 import logging
+import os
 import sys
 import warnings
 from datetime import datetime, timezone
@@ -20,7 +21,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+CALLER_DIR = Path.cwd()
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 
 from src.celestrak import CelesTrakClient, CelesTrakError
 from src.failure_detection import (
@@ -276,7 +280,10 @@ def main():
 
     history = None
     if args.history:
-        history = load_history_file(args.history, norad)
+        history_path = Path(args.history)
+        if not history_path.is_absolute() and not history_path.exists():
+            history_path = CALLER_DIR / history_path
+        history = load_history_file(history_path, norad)
         kv("Source", f"file: {args.history}")
     else:
         try:

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Detector validation on four satellites with documented outcomes."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -10,7 +11,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 
 from src.failure_detection import (
     STATUS_ABSTAIN,

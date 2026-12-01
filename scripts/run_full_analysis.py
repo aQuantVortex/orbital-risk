@@ -2,6 +2,7 @@
 """Full analysis on the real population: panel, models, pricing, figures."""
 
 import logging
+import os
 import sys
 import warnings
 from pathlib import Path
@@ -13,7 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 
 from src.models import (
     annual_failure_probability,

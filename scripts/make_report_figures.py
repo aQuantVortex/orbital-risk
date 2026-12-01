@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Figures for the written report (vector PDF, IEEE column widths)."""
 
+import os
 import sys
 import warnings
 from pathlib import Path
@@ -14,7 +15,9 @@ import numpy as np
 import pandas as pd
 from lifelines import KaplanMeierFitter
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 warnings.filterwarnings("ignore")
 
 PROC = Path("data/processed")

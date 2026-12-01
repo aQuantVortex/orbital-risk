@@ -3,6 +3,7 @@
 
 import logging
 import warnings
+import os
 import sys
 from pathlib import Path
 
@@ -13,7 +14,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
 
 from src.failure_detection import (
     STATUS_FAILED,
