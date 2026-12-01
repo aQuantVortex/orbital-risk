@@ -3,7 +3,7 @@ const path = require("path");
 const {
   Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell,
   AlignmentType, HeadingLevel, WidthType, BorderStyle, ShadingType, PageBreak,
-  Footer, PageNumber, LevelFormat, TabStopType, TabStopPosition, ExternalHyperlink,
+  Footer, Header, PageNumber, LevelFormat, TabStopType, TabStopPosition, ExternalHyperlink,
 } = require("docx");
 
 const HERE = __dirname;
@@ -63,8 +63,19 @@ function unnumbered(text) {
 }
 
 let figN = 0, tabN = 0;
+const figList = [], tabList = [];
+const FIG_SHORT = [
+  "Debris density by shell and F10.7 solar flux",
+  "Analysis pipeline",
+  "Detection on Envisat and Terra",
+  "Density hazard ratio across models and configurations",
+  "Shell cessation rate against density and altitude",
+  "Kaplan–Meier curves by altitude band",
+  "Risk-loaded premium by shell",
+];
 function figure(file, caption, widthIn = 6.0) {
   figN += 1;
+  figList.push({ key: `Figure ${figN}:`, title: FIG_SHORT[figN - 1] || caption });
   const { w, h } = imgSize(file);
   const width = Math.round(widthIn * PX_PER_IN);
   const height = Math.round(width * h / w);
@@ -76,8 +87,8 @@ function figure(file, caption, widthIn = 6.0) {
         altText: { title: `Figure ${figN}`, description: caption, name: `figure${figN}` } })],
     }),
     new Paragraph({
-      alignment: AlignmentType.JUSTIFIED, spacing: { after: 240, line: 260 },
-      children: [new TextRun({ text: `Figure ${figN}. `, bold: true, size: 20 }), ...runs(caption, { size: 20 })],
+      alignment: AlignmentType.JUSTIFIED, spacing: { after: 280, line: 260 }, indent: { left: 360, right: 360 },
+      children: [new TextRun({ text: `Figure ${figN}: `, bold: true, size: 20 }), ...runs(caption, { size: 20 })],
     }),
   ];
 }
@@ -100,36 +111,47 @@ function equation(name, num, widthIn) {
   });
 }
 
-const border = { style: BorderStyle.SINGLE, size: 4, color: "999999" };
+const RULE_THICK = { style: BorderStyle.SINGLE, size: 12, color: "000000" };
+const RULE_THIN = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
 const noBorder = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
 
 function table(caption, header, rows, widths, opts = {}) {
   tabN += 1;
+  tabList.push({ key: `Table ${tabN}:`, title: caption });
   const total = widths.reduce((a, b) => a + b, 0);
-  const cell = (text, i, isHead) => new TableCell({
-    width: { size: widths[i], type: WidthType.DXA },
-    margins: { top: 60, bottom: 60, left: 100, right: 100 },
-    shading: isHead ? { fill: "E8EEF6", type: ShadingType.CLEAR, color: "auto" } : undefined,
-    borders: { top: border, bottom: border, left: noBorder, right: noBorder },
-    children: [new Paragraph({
-      alignment: i === 0 ? AlignmentType.LEFT : (opts.align || AlignmentType.CENTER),
-      children: runs(String(text), { size: 20, bold: isHead || undefined }),
-    })],
-  });
+  const last = rows.length - 1;
+  const cell = (text, i, r) => {
+    const isHead = r < 0;
+    return new TableCell({
+      width: { size: widths[i], type: WidthType.DXA },
+      margins: { top: isHead ? 80 : 50, bottom: isHead ? 80 : 50, left: 120, right: 120 },
+      borders: {
+        top: isHead ? RULE_THICK : noBorder,
+        bottom: isHead ? RULE_THIN : (r === last ? RULE_THICK : noBorder),
+        left: noBorder, right: noBorder,
+      },
+      children: [new Paragraph({
+        alignment: i === 0 ? AlignmentType.LEFT : (opts.align || AlignmentType.CENTER),
+        children: runs(String(text), { size: 20, bold: isHead || undefined }),
+      })],
+    });
+  };
   return [
     new Paragraph({
-      alignment: AlignmentType.CENTER, spacing: { before: 160, after: 80 }, keepNext: true,
-      children: [new TextRun({ text: `Table ${tabN}. `, bold: true, size: 20 }), ...runs(caption, { size: 20 })],
+      alignment: AlignmentType.CENTER, spacing: { before: 200, after: 100 }, keepNext: true,
+      children: [new TextRun({ text: `Table ${tabN}: `, bold: true, size: 20 }), ...runs(caption, { size: 20 })],
     }),
     new Table({
       width: { size: total, type: WidthType.DXA }, columnWidths: widths,
       alignment: AlignmentType.CENTER,
+      borders: { top: noBorder, bottom: noBorder, left: noBorder, right: noBorder,
+        insideHorizontal: noBorder, insideVertical: noBorder },
       rows: [
-        new TableRow({ tableHeader: true, children: header.map((t, i) => cell(t, i, true)) }),
-        ...rows.map(r => new TableRow({ children: r.map((t, i) => cell(t, i, false)) })),
+        new TableRow({ tableHeader: true, children: header.map((t, i) => cell(t, i, -1)) }),
+        ...rows.map((row, r) => new TableRow({ cantSplit: true, children: row.map((t, i) => cell(t, i, r)) })),
       ],
     }),
-    new Paragraph({ spacing: { after: 120 }, children: [] }),
+    new Paragraph({ spacing: { after: 160 }, children: [] }),
   ];
 }
 
@@ -144,22 +166,28 @@ const numbered = (text, ref = "steps") => new Paragraph({
 
 // ---------- title page ----------
 const center = (children, after = 120) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after }, children });
+const rule = (size, after = 0) => new Paragraph({ spacing: { after },
+  border: { bottom: { style: BorderStyle.SINGLE, size, color: "000000", space: 1 } }, children: [] });
 const titlePage = [
-  center([], 600),
+  center([], 240),
   center([new ImageRun({ type: "png", data: fs.readFileSync(path.join(FIG, "bits_logo.png")),
-    transformation: { width: 150, height: 150 },
-    altText: { title: "BITS Pilani logo", description: "BITS Pilani logo", name: "logo" } })], 360),
-  center([new TextRun({ text: "BIRLA INSTITUTE OF TECHNOLOGY AND SCIENCE, PILANI", bold: true, size: 26 })], 40),
-  center([new TextRun({ text: "DUBAI CAMPUS", bold: true, size: 26 })], 600),
-  center([new TextRun({ text: "Pricing Orbital Risk", bold: true, size: 44 })], 120),
-  center([new TextRun({ text: "Survival Analysis of Satellite End-of-Life in Low Earth Orbit", size: 30 })], 40),
-  center([new TextRun({ text: "from Public Tracking Data", size: 30 })], 600),
-  center([new TextRun({ text: "Project Report", italics: true, size: 26 })], 40),
-  center([new TextRun({ text: "Foundations of Data Science", size: 26 })], 720),
-  center([new TextRun({ text: "Submitted by", size: 24 })], 80),
-  center([new TextRun({ text: "Anindy Sharma", bold: true, size: 28 })], 40),
-  center([new TextRun({ text: "2024ADPS0220U", size: 24 })], 40),
-  center([new TextRun({ text: "Department of Mathematics and Computing", size: 24 })], 720),
+    transformation: { width: 140, height: 140 },
+    altText: { title: "BITS Pilani logo", description: "BITS Pilani logo", name: "logo" } })], 300),
+  center([new TextRun({ text: "Birla Institute of Technology and Science, Pilani", size: 28, smallCaps: true })], 40),
+  center([new TextRun({ text: "Dubai Campus", size: 28, smallCaps: true })], 40),
+  center([new TextRun({ text: "Department of Mathematics and Computing", size: 24, italics: true })], 900),
+  rule(18, 40), rule(4, 360),
+  center([new TextRun({ text: "Pricing Orbital Risk", bold: true, size: 48 })], 200),
+  center([new TextRun({ text: "Survival Analysis of Satellite End-of-Life in Low Earth Orbit from Public Tracking Data", size: 28 })], 300),
+  rule(4, 40), rule(18, 900),
+  center([new TextRun({ text: "A project report submitted for the course", size: 24, italics: true })], 40),
+  center([new TextRun({ text: "Foundations of Data Science", size: 26, bold: true })], 900),
+  new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: TEXT_W }], spacing: { after: 60 },
+    children: [new TextRun({ text: "Submitted by", size: 22, italics: true }), new TextRun({ text: "\tSubmitted to", size: 22, italics: true })] }),
+  new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: TEXT_W }], spacing: { after: 40 },
+    children: [new TextRun({ text: "Anindy Sharma", size: 26, bold: true }), new TextRun({ text: "\tProf. Mohit Kumar", size: 26, bold: true })] }),
+  new Paragraph({ tabStops: [{ type: TabStopType.RIGHT, position: TEXT_W }], spacing: { after: 900 },
+    children: [new TextRun({ text: "ID 2024ADPS0220U", size: 22 }), new TextRun({ text: "\tCourse Instructor", size: 22 })] }),
   center([new TextRun({ text: "December 2026", size: 24 })], 0),
   new Paragraph({ children: [new PageBreak()] }),
 ];
@@ -167,7 +195,7 @@ const titlePage = [
 // ---------- front matter ----------
 const front = [
   unnumbered("Acknowledgements"),
-  P("I thank the instructor of Foundations of Data Science for guidance on the scope of this project and for feedback at the proposal stage, and the Department of Mathematics and Computing at BITS Pilani, Dubai Campus, for the course and its facilities."),
+  P("I thank Prof. Mohit Kumar, instructor of Foundations of Data Science, for guidance on the scope of this project and for feedback at the proposal stage, and the Department of Mathematics and Computing at BITS Pilani, Dubai Campus, for the course and its facilities."),
   P("The orbital data used here were provided by the U.S. Space Force through Space-Track.org. CelesTrak, maintained by T. S. Kelso, provided catalogue records and current orbits, and the NOAA Space Weather Prediction Center provided the solar flux record. The validation cases rely on mission records published by the European Space Agency and NASA."),
   P("The analysis was built on open-source software: pandas, NumPy, SciPy, lifelines, scikit-learn and Matplotlib. I am grateful to their developers and maintainers."),
   new Paragraph({ children: [new PageBreak()] }),
@@ -259,7 +287,7 @@ const body = [
     ["Aura", "0.072", "6 quarters", "Apr 2023", "Wound down", "Yes"],
     ["GOCE", "—", "—", "—", "Abstain", "Yes"],
   ], [1500, 1200, 1400, 1400, 2026, 1500]),
-  ...figure(path.join(FIG, "fig_detector.png"), "Detection on Envisat (left) and Terra (right). Top: daily median altitude. Bottom: quarterly fraction of days on which altitude rose, with each satellite's own baseline (dashed) and cut-off at 35% of baseline (dotted). The orange line marks detected cessation. Envisat collapses in one quarter (failure); Terra fades over eight (planned wind-down).", 6.3),
+  ...figure(path.join(FIG, "fig_detector.png"), "Detection on Envisat (left) and Terra (right). Top: daily median altitude. Bottom: quarterly fraction of days on which altitude rose, with each satellite's own baseline (dashed) and cut-off at 35% of baseline (dotted). The red line marks detected cessation. Envisat collapses in one quarter (failure); Terra fades over eight (planned wind-down).", 6.3),
   H2("4.2 Synthetic recovery test"),
   P("A null result is only informative if the pipeline could have detected a real effect. The full chain was therefore run on 160 synthetic satellites whose lifetimes shorten with shell density, at realistic burn and decay magnitudes. With all four covariates in the model, the planted effect is recovered (HR = 1.40 per unit density, p = 0.003)."),
   P("This test also exposed an error in an earlier version of the analysis. A ridge penalty (λ = 0.1) on unstandardised covariates shrank the coefficients so strongly that the planted effect disappeared. All results reported here are unpenalised."),
@@ -285,7 +313,7 @@ const body = [
     ["+ altitude, age, F10.7", "0.986", "0.957–1.016", "0.361"],
   ], [3626, 1800, 2000, 1600]),
   P("At shell level, the cessation rate is unrelated to density (r = −0.06) but falls clearly with altitude (r = −0.76; Figure 5). The Kaplan–Meier curves [18] in Figure 6 order the same way, with no model involved: satellites below 700 km lose maintenance fastest and those above 1000 km slowest, while the densest shells sit in between."),
-  ...figure(path.join(FIG, "fig_forest.png"), "Hazard ratio for density with 95% confidence intervals. Top: full panel, unadjusted and with successive controls. Bottom: the fully adjusted model across sensitivity configurations. Orange values are significant at p < 0.05.", 4.4),
+  ...figure(path.join(FIG, "fig_forest.png"), "Hazard ratio for density with 95% confidence intervals. Top: full panel, unadjusted and with successive controls. Bottom: the fully adjusted model across sensitivity configurations. Red values are significant at p < 0.05.", 4.4),
   ...figure(path.join(FIG, "fig_confounding.png"), "Shell-level cessation rate against (a) median debris density and (b) median altitude, for shells with at least ten satellites. Marker area is proportional to exposure in satellite-years.", 4.8),
   ...figure(path.join(FIG, "fig_km.png"), "Kaplan–Meier estimate of the fraction of satellites still maintained, by altitude band, with 95% confidence bands. Time is measured from entry into the study window.", 4.8),
   H2("5.4 Robustness"),
@@ -346,7 +374,6 @@ const refs = [
   ["C. Davidson-Pilon, “lifelines: survival analysis in Python,” J. Open Source Softw., vol. 4, no. 40, p. 1317, 2019.", null],
   ["F. Pedregosa et al., “Scikit-learn: machine learning in Python,” J. Mach. Learn. Res., vol. 12, pp. 2825–2830, 2011.", null],
   ["E. L. Kaplan and P. Meier, “Nonparametric estimation from incomplete observations,” J. Amer. Statist. Assoc., vol. 53, pp. 457–481, 1958.", null],
-  ["A. Sharma, “orbital-risk,” GitHub repository, 2026.", "https://github.com/aQuantVortex/orbital-risk"],
 ];
 const refSection = [
   unnumbered("References"),
@@ -356,7 +383,7 @@ const refSection = [
       new TextRun({ text: `[${i + 1}]\t`, size: 22 }),
       new TextRun({ text, size: 22 }),
       ...(url ? [new TextRun({ text: " Available: ", size: 22 }),
-        new ExternalHyperlink({ link: url, children: [new TextRun({ text: url, size: 22, color: "1F4E9A" })] })] : []),
+        new ExternalHyperlink({ link: url, children: [new TextRun({ text: url, size: 22, color: "000000" })] })] : []),
     ],
     tabStops: [{ type: TabStopType.LEFT, position: 567 }],
   })),
@@ -370,7 +397,7 @@ const code = (text) => new Paragraph({
 const appendix = [
   new Paragraph({ children: [new PageBreak()] }),
   unnumbered("Appendix A. Reproducing the Results"),
-  P("The code, processed data, figures and console logs are in the submission folder and in the project repository [19]. With Python 3.10 or newer, the following commands reproduce every number and figure in this report. No account or internet connection is needed apart from installing the libraries."),
+  P("The code, processed data, figures and console logs accompany this report in the submission folder. With Python 3.10 or newer, the following commands reproduce every number and figure in this report. No account or internet connection is needed apart from installing the libraries."),
   ...[
     "cd 3_Source_Code",
     "pip install -r requirements.txt",
@@ -411,9 +438,25 @@ function tocLine(h) {
 // build content first so headings are collected in order
 const content = [...front, ...body, ...refSection, ...appendix];
 const tocHeadings = headings.filter(h => h.text !== "Acknowledgements");
+function listLine(e) {
+  const page = tocPages[e.key] != null ? String(tocPages[e.key]) : "";
+  return new Paragraph({
+    spacing: { after: 60 }, indent: { left: 1100, hanging: 1100 },
+    tabStops: [{ type: TabStopType.LEFT, position: 1100 }, { type: TabStopType.RIGHT, position: TEXT_W, leader: "dot" }],
+    children: [new TextRun({ text: e.key.replace(":", ""), size: 22 }),
+      new TextRun({ text: `\t${e.title}\t${page}`, size: 22 })],
+  });
+}
+const plainHeading = (text) => new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(text)] });
 const tocSection = [
-  new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun("Contents")] }),
+  plainHeading("Contents"),
   ...headings.map(tocLine),
+  new Paragraph({ children: [new PageBreak()] }),
+  plainHeading("List of Figures"),
+  ...figList.map(listLine),
+  new Paragraph({ spacing: { after: 360 }, children: [] }),
+  plainHeading("List of Tables"),
+  ...tabList.map(listLine),
   new Paragraph({ children: [new PageBreak()] }),
 ];
 
@@ -425,10 +468,11 @@ const doc = new Document({
     default: { document: { run: { font: FONT, size: BODY } } },
     paragraphStyles: [
       { id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
-        run: { font: FONT, size: 32, bold: true, color: "1F3864" },
-        paragraph: { spacing: { before: 360, after: 180 }, keepNext: true, outlineLevel: 0 } },
+        run: { font: FONT, size: 30, bold: true, color: "000000" },
+        paragraph: { spacing: { before: 360, after: 200 }, keepNext: true, outlineLevel: 0,
+          border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 4 } } } },
       { id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true,
-        run: { font: FONT, size: 26, bold: true, color: "1F3864" },
+        run: { font: FONT, size: 26, bold: true, italics: true, color: "000000" },
         paragraph: { spacing: { before: 240, after: 120 }, keepNext: true, outlineLevel: 1 } },
     ],
   },
@@ -445,6 +489,14 @@ const doc = new Document({
   sections: [
     { properties: { titlePage: true,
         page: { size: { width: PAGE_W, height: 16838 }, margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } } },
+      headers: {
+        first: new Header({ children: [new Paragraph({ children: [] })] }),
+        default: new Header({ children: [new Paragraph({
+          tabStops: [{ type: TabStopType.RIGHT, position: TEXT_W }],
+          border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: "000000", space: 4 } },
+          children: [new TextRun({ text: "Pricing Orbital Risk", size: 18, italics: true }),
+            new TextRun({ text: "\tA. Sharma, 2024ADPS0220U", size: 18, italics: true })] })] }),
+      },
       footers: {
         first: new Footer({ children: [new Paragraph({ children: [] })] }),
         default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER,
@@ -457,5 +509,6 @@ const doc = new Document({
 Packer.toBuffer(doc).then(buf => {
   fs.writeFileSync(OUT, buf);
   fs.writeFileSync(path.join(HERE, "headings.json"), JSON.stringify(headings.map(h => h.text)));
+  fs.writeFileSync(path.join(HERE, "captions.json"), JSON.stringify([...figList, ...tabList].map(e => e.key)));
   console.log("wrote", OUT, "headings", headings.length);
 });

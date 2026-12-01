@@ -14,6 +14,10 @@ for h in heads:
     for i in range(start,n):
         if any(l.strip()==h for l in pages[i].splitlines()): res[h]=i+1; start=i; break
     else: print("NOT FOUND",h)
+for key in json.load(open("word_assets/captions.json")):
+    hits=[i for i in range(n) if any(l.strip().startswith(key) for l in pages[i].splitlines())]
+    if hits: res[key]=hits[-1]+1
+    else: print("NOT FOUND",key)
 json.dump(res,open("word_assets/toc_pages.json","w")); print(res)
 PY
 render

@@ -17,8 +17,8 @@
 \usepackage{algpseudocode}
 
 \definecolor{ink}{HTML}{191919}
-\definecolor{accent}{HTML}{257DE0}
-\definecolor{warm}{HTML}{F47230}
+\definecolor{accent}{HTML}{B4442A}
+\definecolor{warm}{HTML}{A9821A}
 \definecolor{muted}{HTML}{666666}
 
 \graphicspath{{figures/}}
@@ -230,7 +230,7 @@ GOCE & --- & --- & --- & abstain & \checkmark \\
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_detector}
-\caption{Detection on Envisat (left) and Terra (right). Top: daily median altitude. Bottom: quarterly fraction of days on which altitude rose, with each satellite's own baseline (dashed) and cut-off at 35\% of baseline (dotted). The orange line marks detected cessation. Envisat collapses in one quarter (failure); Terra fades over eight (planned wind-down).}
+\caption{Detection on Envisat (left) and Terra (right). Top: daily median altitude. Bottom: quarterly fraction of days on which altitude rose, with each satellite's own baseline (dashed) and cut-off at 35\% of baseline (dotted). The red line marks detected cessation. Envisat collapses in one quarter (failure); Terra fades over eight (planned wind-down).}
 \label{fig:detector}
 \end{figure*}
 
@@ -270,7 +270,7 @@ On its own, density predicts end of maintenance: HR $=1.035$ per object/km, 95\%
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig_forest}
-\caption{Hazard ratio for density with 95\% CI. Top: full panel, unadjusted and with successive controls. Bottom: the fully adjusted model across sensitivity configurations. Orange values are significant at $p<0.05$.}
+\caption{Hazard ratio for density with 95\% CI. Top: full panel, unadjusted and with successive controls. Bottom: the fully adjusted model across sensitivity configurations. Red values are significant at $p<0.05$.}
 \label{fig:forest}
 \end{figure}
 
@@ -324,10 +324,10 @@ Two consequences follow for pricing. First, a premium differentiated by altitude
 Public tracking data are sufficient to label satellite end of maintenance accurately, and the resulting labels support a well-powered survival analysis. In this population, debris density does not predict end of maintenance once altitude is accounted for; altitude and solar activity do. Future work should test a rarer and more debris-specific event class (fragmentations and anomalies), measure duration from launch, allow time-varying coefficients for solar flux, and compare shell rates with year-by-year market loss data.
 
 \section*{Acknowledgment}
-I thank the instructor of Foundations of Data Science for guidance on the scope of this project and for feedback at the proposal stage, and the Department of Mathematics and Computing at BITS Pilani, Dubai Campus, for the course and facilities. The orbital data were provided by the U.S. Space Force through Space-Track.org; CelesTrak, maintained by T.~S. Kelso, provided catalogue and current-orbit data; and the NOAA Space Weather Prediction Center provided the solar flux record. The validation cases rely on mission records published by ESA and NASA. The analysis was built on the open-source pandas, NumPy, SciPy, lifelines, scikit-learn and Matplotlib libraries.
+I thank Prof. Mohit Kumar, instructor of Foundations of Data Science, for guidance on the scope of this project and for feedback at the proposal stage, and the Department of Mathematics and Computing at BITS Pilani, Dubai Campus, for the course and facilities. The orbital data were provided by the U.S. Space Force through Space-Track.org; CelesTrak, maintained by T.~S. Kelso, provided catalogue and current-orbit data; and the NOAA Space Weather Prediction Center provided the solar flux record. The validation cases rely on mission records published by ESA and NASA. The analysis was built on the open-source pandas, NumPy, SciPy, lifelines, scikit-learn and Matplotlib libraries.
 
 \section*{Data and Code Availability}
-{\raggedright The code, processed data, figures and console logs are available in the project repository \cite{repo}. The script \texttt{run\_full\_analysis.py} reproduces every number in Section~\ref{sec:results} from the committed data, and \texttt{analyse\_satellite.py} runs the full pipeline on any NORAD catalogue number.\par}
+{\raggedright The code, processed data, figures and console logs accompany this report in the submission folder. The script \texttt{run\_full\_analysis.py} reproduces every number in Section~\ref{sec:results} from the included data, and \texttt{analyse\_satellite.py} runs the full pipeline on any NORAD catalogue number.\par}
 
 \begin{thebibliography}{99}
 \small
@@ -349,7 +349,6 @@ I thank the instructor of Foundations of Data Science for guidance on the scope 
 \bibitem{harrell1982} F. E. Harrell, R. M. Califf, D. B. Pryor, K. L. Lee, and R. A. Rosati, ``Evaluating the yield of medical tests,'' \textit{JAMA}, vol. 247, no. 18, pp. 2543--2546, 1982.
 \bibitem{peduzzi1996} P. Peduzzi, J. Concato, E. Kemper, T. R. Holford, and A. R. Feinstein, ``A simulation study of the number of events per variable in logistic regression analysis,'' \textit{J. Clin. Epidemiol.}, vol. 49, no. 12, pp. 1373--1379, 1996.
 \bibitem{kaplan1958} E. L. Kaplan and P. Meier, ``Nonparametric estimation from incomplete observations,'' \textit{J. Amer. Statist. Assoc.}, vol. 53, pp. 457--481, 1958.
-\bibitem{repo} A. Sharma, ``orbital-risk,'' GitHub repository, 2026. [Online]. Available: \url{https://github.com/aQuantVortex/orbital-risk}
 \end{thebibliography}
 
 \end{document}
