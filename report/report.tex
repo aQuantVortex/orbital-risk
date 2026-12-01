@@ -25,12 +25,14 @@
 
 \begin{document}
 
-\title{Pricing Orbital Risk: Survival Analysis of Satellite End-of-Life in Low Earth Orbit from Public Tracking Data}
+\title{\includegraphics[width=0.95in]{bits_logo}\\[6pt]
+Pricing Orbital Risk: Survival Analysis of Satellite End-of-Life in Low Earth Orbit from Public Tracking Data}
 
-\author{\IEEEauthorblockN{Anindy Sharma}
+\author{\IEEEauthorblockN{Anindy Sharma (2024ADPS0220U)}
 \IEEEauthorblockA{Department of Mathematics and Computing\\
-BITS Pilani, Dubai Campus\\
-Dubai, United Arab Emirates}}
+Birla Institute of Technology and Science, Pilani -- Dubai Campus\\
+Dubai, United Arab Emirates\\
+Course project, Foundations of Data Science}}
 
 \maketitle
 
@@ -320,6 +322,9 @@ Two consequences follow for pricing. First, a premium differentiated by altitude
 
 \section{Conclusion}
 Public tracking data are sufficient to label satellite end of maintenance accurately, and the resulting labels support a well-powered survival analysis. In this population, debris density does not predict end of maintenance once altitude is accounted for; altitude and solar activity do. Future work should test a rarer and more debris-specific event class (fragmentations and anomalies), measure duration from launch, allow time-varying coefficients for solar flux, and compare shell rates with year-by-year market loss data.
+
+\section*{Acknowledgment}
+I thank the instructor of Foundations of Data Science for guidance on the scope of this project and for feedback at the proposal stage, and the Department of Mathematics and Computing at BITS Pilani, Dubai Campus, for the course and facilities. The orbital data were provided by the U.S. Space Force through Space-Track.org; CelesTrak, maintained by T.~S. Kelso, provided catalogue and current-orbit data; and the NOAA Space Weather Prediction Center provided the solar flux record. The validation cases rely on mission records published by ESA and NASA. The analysis was built on the open-source pandas, NumPy, SciPy, lifelines, scikit-learn and Matplotlib libraries.
 
 \section*{Data and Code Availability}
 {\raggedright The code, processed data, figures and console logs are available in the project repository \cite{repo}. The script \texttt{run\_full\_analysis.py} reproduces every number in Section~\ref{sec:results} from the committed data, and \texttt{analyse\_satellite.py} runs the full pipeline on any NORAD catalogue number.\par}

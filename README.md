@@ -3,7 +3,7 @@
 Survival analysis of satellite end-of-life in low Earth orbit, using only public tracking data.
 Foundations of Data Science course project, BITS Pilani Dubai Campus.
 
-**Report:** [`report/report.pdf`](report/report.pdf) (IEEE format)
+**Report:** [`report/report.pdf`](report/report.pdf) (IEEE format) and [`report/Pricing_Orbital_Risk_Report.docx`](report/Pricing_Orbital_Risk_Report.docx) (standard format)
 
 ## Question
 

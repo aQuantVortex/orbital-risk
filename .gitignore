@@ -31,3 +31,9 @@ report/*.fls
 report/*.fdb_latexmk
 report/*.out
 report/build.log
+
+report/word_assets/pipeline.pdf
+report/word_assets/headings.json
+report/word_assets/pipeline.aux
+report/word_assets/pipeline.log
+report/Pricing_Orbital_Risk_Report.pdf

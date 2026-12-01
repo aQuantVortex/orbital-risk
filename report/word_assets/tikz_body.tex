@@ -1,0 +1,27 @@
+\begin{tikzpicture}[
+  node distance=4mm and 5mm,
+  box/.style={draw=muted, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt, minimum height=11mm, text width=24mm, fill=white},
+  key/.style={box, draw=accent, line width=0.8pt},
+  src/.style={box, fill=black!4, draw=black!25},
+  arr/.style={-{Stealth[length=2mm]}, draw=muted, line width=0.6pt}]
+\node[src] (st) {Space-Track\\\texttt{gp\_history}};
+\node[src, below=of st] (cat) {Space-Track \texttt{satcat}};
+\node[src, below=of cat] (noaa) {NOAA F10.7};
+\node[key, right=of st] (det) {Failure detector\\(daily median, $f_q$)};
+\node[box, right=of cat] (dens) {Density per shell\\per quarter};
+\node[box, right=of det, yshift=-7.5mm] (panel) {Counting-process panel\\12{,}793 rows};
+\node[key, right=of panel, yshift=10mm] (cox) {Cox PH\\(time-varying)};
+\node[box, below=of cox] (base) {Weibull AFT,\\logistic baseline};
+\node[box, right=of cox, yshift=-7.5mm] (out) {Hazard ratios,\\sensitivity,\\shell pricing};
+\node[src, below=of out] (live) {Single-satellite\\run (CelesTrak)};
+\draw[arr] (st) -- (det);
+\draw[arr] (cat) -- (dens);
+\draw[arr] (det) -- (panel);
+\draw[arr] (dens) -- (panel);
+\draw[arr] (noaa.east) -| (panel.south);
+\draw[arr] (panel) -- (cox);
+\draw[arr] (panel) -- (base);
+\draw[arr] (cox) -- (out);
+\draw[arr] (base) -- (out);
+\draw[arr, dashed] (live) -- (out);
+\end{tikzpicture}
