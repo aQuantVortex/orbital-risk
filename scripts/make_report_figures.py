@@ -28,7 +28,8 @@ OUT.mkdir(parents=True, exist_ok=True)
 COL = 3.5
 FULL = 7.16
 EARTH_RADIUS_KM = 6378.137
-MARKET_RATE = 0.085
+IN_ORBIT_RATE = 0.012
+LAUNCH_RATE = 0.085
 
 INK = "#191919"
 MUTED = "#666666"
@@ -299,22 +300,30 @@ def fig_pricing():
     pricing = pricing[(pricing["events"] > 0) & (pricing["satellites"] >= 10)].copy()
     pricing = pricing.sort_values("altitude_km")
     pricing["pct"] = pricing["modelled_rate"] * 100
+    pricing["lo"] = pricing["premium_lo"] * 100
+    pricing["hi"] = pricing["premium_hi"] * 100
 
-    fig, ax = plt.subplots(figsize=(COL, 2.2))
+    fig, ax = plt.subplots(figsize=(COL, 2.4))
     y = np.arange(len(pricing))
-    ax.barh(y, pricing["pct"], height=0.62, color=CHARCOAL, lw=0)
+    ax.barh(y, pricing["pct"], height=0.6, color="#cfcac0", lw=0)
+    ax.errorbar(pricing["pct"], y, xerr=[pricing["pct"] - pricing["lo"], pricing["hi"] - pricing["pct"]],
+                fmt="o", ms=3, color=CHARCOAL, elinewidth=0.9, capsize=1.8)
     for yi, (_, row) in zip(y, pricing.iterrows()):
-        ax.text(row["pct"] + 0.12, yi, f"{row['pct']:.1f}%", va="center", fontsize=6.5, color=INK)
-        ax.text(9.55, yi, f"{row['density']:.1f}", va="center", ha="right", fontsize=6.5, color=MUTED)
-    ax.axvline(MARKET_RATE * 100, color=BRICK, lw=1.2)
-    ax.text(MARKET_RATE * 100 - 0.1, -0.55, "market 8.5%", color=BRICK,
-            fontsize=6.5, ha="right", va="bottom")
-    ax.text(9.55, -0.55, "obj/km", ha="right", va="bottom", fontsize=6.5, color=MUTED)
+        ax.text(row["hi"] + 0.2, yi, f"{row['pct']:.1f}%", va="center", fontsize=6.5, color=INK,
+                bbox={"fc": "white", "ec": "none", "pad": 0.4}, zorder=4)
+        ax.text(13.9, yi, f"{row['density']:.1f}", va="center", ha="right", fontsize=6.5, color=MUTED)
+    ax.axvline(IN_ORBIT_RATE * 100, color=TEAL, lw=1.2)
+    ax.text(IN_ORBIT_RATE * 100, -0.6, "in-orbit 1.2%", color=TEAL,
+            fontsize=6.5, ha="center", va="bottom")
+    ax.axvline(LAUNCH_RATE * 100, color=BRICK, lw=1.0, ls=(0, (3, 2)))
+    ax.text(LAUNCH_RATE * 100, -0.6, "launch phase 8.5%", color=BRICK,
+            fontsize=6.5, ha="center", va="bottom")
+    ax.text(13.9, -0.6, "obj/km", ha="right", va="bottom", fontsize=6.5, color=MUTED)
     ax.set_yticks(y)
     ax.set_yticklabels([s.replace("km", " km") for s in pricing["shell"]])
     ax.invert_yaxis()
-    ax.set_xlim(0, 9.6)
-    ax.set_xlabel("Risk-loaded annual premium (% of insured value)")
+    ax.set_xlim(0, 14)
+    ax.set_xlabel("Risk-loaded annual premium (% of insured value, 95% CI)")
     ax.grid(axis="y", visible=False)
     ax.tick_params(axis="y", length=0)
     save(fig, "fig_pricing")

@@ -38,11 +38,11 @@ PIPELINE SMOKE TEST - SYNTHETIC DATA, NOT RESULTS
 
 [5/6] Pricing layer...
 
-    shell  modelled_rate  market_rate    ratio      verdict
-600-700km       0.095442        0.085 1.122844 roughly fair
-700-800km       0.083787        0.085 0.985726 roughly fair
-800-900km       0.045074        0.085 0.530284   overpriced
-500-600km       0.036292        0.085 0.426961   overpriced
+    shell  modelled_rate  benchmark    ratio
+600-700km       0.095442      0.012 7.953481
+700-800km       0.083787      0.012 6.982225
+800-900km       0.045074      0.012 3.756178
+500-600km       0.036292      0.012 3.024308
 
 [6/6] Writing figure...
       Written to data/figures/pipeline_smoke_test.png

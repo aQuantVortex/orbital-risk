@@ -28,6 +28,8 @@ from src.models import (
     fit_cox,
     fit_logistic_baseline,
     fit_weibull,
+    poisson_rate_ci,
+    position_against,
     premium_rate,
     temporal_split,
 )
@@ -41,7 +43,9 @@ FIGS = Path("data/figures")
 BLUE, RED, ORANGE, GREEN, PURPLE = "#1f77b4", "#d62728", "#ff7f0e", "#2ca02c", "#9467bd"
 
 COVARIATES = ["density", "f107", "age_years", "altitude_km"]
-MARKET_RATE = 0.085          # midpoint of the quoted 5-12% band
+LOADING = 0.4
+IN_ORBIT_RATE = 0.012        # annual in-orbit renewal rate [2]
+LAUNCH_RATE = 0.085          # launch-plus-first-year rate, reference only
 
 
 def rule(title):
@@ -186,23 +190,36 @@ def main():
         .reset_index()
     )
     exposure["empirical_rate"] = exposure["events"] / exposure["exposure_years"]
-    exposure["modelled_rate"] = exposure["empirical_rate"] * (1 + 0.4)
-    exposure["ratio"] = exposure["modelled_rate"] / MARKET_RATE
-    exposure["verdict"] = np.where(
-        exposure["ratio"] > 1.2, "underpriced",
-        np.where(exposure["ratio"] < 0.8, "overpriced", "roughly fair"))
+    lo, hi = poisson_rate_ci(exposure["events"], exposure["exposure_years"])
+    exposure["rate_lo"], exposure["rate_hi"] = lo, hi
+    exposure["modelled_rate"] = exposure["empirical_rate"] * (1 + LOADING)
+    exposure["premium_lo"] = exposure["rate_lo"] * (1 + LOADING)
+    exposure["premium_hi"] = exposure["rate_hi"] * (1 + LOADING)
+    exposure["vs_in_orbit"] = exposure["modelled_rate"] / IN_ORBIT_RATE
+    exposure["position"] = position_against(
+        exposure["premium_lo"], exposure["premium_hi"], IN_ORBIT_RATE)
 
-    overall = panel["event"].sum() / (
-        (panel["t_stop"] - panel["t_start"]).sum() / 52.0)
-    print(f"\n  Observed cessation rate, whole panel: {overall:.3%} per satellite-year")
-    print("  (published in-orbit loss rates: 1-3% per year)\n")
+    n_events = int(panel["event"].sum())
+    n_years = (panel["t_stop"] - panel["t_start"]).sum() / 52.0
+    overall = n_events / n_years
+    o_lo, o_hi = poisson_rate_ci(n_events, n_years)
+    print(f"\n  Observed cessation rate, whole panel: {overall:.3%} per satellite-year"
+          f"  (95% CI {float(o_lo):.2%} to {float(o_hi):.2%})\n")
 
-    show = exposure[["shell", "satellites", "events", "exposure_years",
-                     "density", "empirical_rate", "modelled_rate", "ratio", "verdict"]]
+    show = exposure[["shell", "satellites", "events", "exposure_years", "density",
+                     "empirical_rate", "rate_lo", "rate_hi", "modelled_rate",
+                     "vs_in_orbit", "position"]]
     print(show.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
 
-    print(f"\n  Market flat rate: {MARKET_RATE:.1%} of insured value per year")
-    print("  Premium = empirical rate x 1.4 (loading for correlated losses)")
+    print(f"\n  Premium = empirical rate x {1 + LOADING:.1f} (assumed loading)")
+    print("  Rate intervals are exact Poisson 95% intervals.")
+    print(f"  Benchmark: in-orbit renewal {IN_ORBIT_RATE:.1%} of insured value per year;")
+    print("  'position' says whether the premium interval lies above it, below it")
+    print(f"  or overlaps it. The {LAUNCH_RATE:.1%} launch-phase rate covers a phase")
+    print("  these data do not contain and is shown for reference only.")
+    print("  The event is abrupt end of maintenance, not an insured loss, and")
+    print("  every event is treated as a total loss: these are technical rates")
+    print("  for a proxy event, not market prices.")
 
     # Calibration check against the parametric model
     print("\n  Calibration check - Weibull vs empirical:")
@@ -294,13 +311,16 @@ def make_figures(panel, density, solar, cox_summary, comparison, weibull, cox):
     # (d) pricing
     ax = axes[1, 1]
     ordered = comparison.sort_values("modelled_rate")
-    colors = [RED if v == "underpriced" else GREEN if v == "overpriced" else BLUE
-              for v in ordered["verdict"]]
-    ax.barh(ordered["shell"], ordered["modelled_rate"] * 100, color=colors)
-    ax.axvline(MARKET_RATE * 100, color="black", linestyle="--", linewidth=1.6,
-               label=f"Market flat rate {MARKET_RATE:.1%}")
-    ax.set_xlabel("Annual premium (% of insured value)")
-    ax.set_title("d. Modelled rate vs the market's flat rate", fontsize=11, loc="left")
+    err = np.vstack([ordered["modelled_rate"] - ordered["premium_lo"],
+                     ordered["premium_hi"] - ordered["modelled_rate"]]) * 100
+    ax.barh(ordered["shell"], ordered["modelled_rate"] * 100, color=BLUE,
+            xerr=err, error_kw={"lw": 1, "capsize": 2})
+    ax.axvline(IN_ORBIT_RATE * 100, color="black", linestyle="--", linewidth=1.4,
+               label=f"In-orbit renewal {IN_ORBIT_RATE:.1%}")
+    ax.axvline(LAUNCH_RATE * 100, color="grey", linestyle=":", linewidth=1.4,
+               label=f"Launch phase {LAUNCH_RATE:.1%} (reference)")
+    ax.set_xlabel("Annual premium (% of insured value, 95% CI)")
+    ax.set_title("d. Technical rate per shell vs benchmarks", fontsize=11, loc="left")
     ax.legend(fontsize=8)
     ax.grid(alpha=0.25, axis="x")
 

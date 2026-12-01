@@ -33,7 +33,7 @@ Personal notes for the presentation and viva. Not part of the submission.
 | Sensitivity | 16 configs, 1 significant (p = 0.027, HR 0.946, wrong direction) |
 | Weibull | ρ = 2.48; 2.3–7.2× too high, not used for price |
 | Pooled cessation rate | 2.59% per satellite-year |
-| Shell premiums | 1.6% to 7.3% |
+| Shell technical rates | 1.6% to 7.3% (CIs roughly ×0.5 to ×1.6) |
 | Detector | 4/4; Envisat −7 days; 0.244 alive vs 0.018 dead |
 | Synthetic recovery | planted HR 1.40, p = 0.003 |
 
@@ -81,9 +81,15 @@ zero. The synthetic test, where I planted a density effect, failed under the pen
 The conclusion survived (density does not matter once altitude is in), but the numbers are now the honest ones.
 
 **Is the market over- or under-charging?**
-It depends on the policy. Every shell is below an 8.5% launch-phase rate. Most shells' raw cessation rates are
-above the roughly 1.2% charged for annual in-orbit renewal. My events include retirements that happen to be
-abrupt, so they overstate insurable losses.
+I don't claim mispricing. The right benchmark is in-orbit renewal at about 1.2%, and five of seven shells'
+intervals sit above it, but my event is end of maintenance, not insured loss: it includes uninsured satellites
+and operator decisions, I treat every event as a total loss, and the 1.4 loading is assumed. So these are
+technical rates for a proxy event. What they do show is relative risk: about 4.6× between the lowest and
+highest shell, with non-overlapping intervals, ordered by altitude rather than density.
+
+**Have you actually priced anything?**
+A claim-frequency rate per shell with an assumed loading: the first step of rate-making. A real price needs
+claims-based events, severity, a derived loading and credibility weighting.
 
 **What would you do next?**
 Test a debris-specific event (fragmentations, anomalies), measure duration from launch, let the solar-flux
@@ -95,4 +101,4 @@ effect vary over time, and compare shell rates with year-by-year market losses.
 - Cox: h(t | x) = h0(t) · exp(β·x(t)). HR = exp(β).
 - Partial likelihood: product over events of exp(β·x_died) / Σ over at-risk exp(β·x_j). h0 cancels.
 - Weibull: S(t) = exp(−(t/λ)^ρ). Annual failure probability at age t: 1 − S(t+1)/S(t).
-- Premium: (events / satellite-years) × 1.4.
+- Premium: (events / satellite-years) × 1.4. 95% CI: [χ²(0.025; 2D), χ²(0.975; 2D+2)] / 2E, × 1.4.

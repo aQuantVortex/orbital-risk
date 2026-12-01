@@ -280,16 +280,31 @@ def premium_rate(failure_probability, risk_loading=0.4):
     return float(failure_probability * (1 + risk_loading))
 
 
-def compare_to_market(shell_rates, market_rate=0.085):
-    """Modelled rate per shell against the market's flat rate."""
+def poisson_rate_ci(events, exposure, level=0.95):
+    """Exact (Garwood) interval for a Poisson rate: events / exposure."""
+    from scipy.stats import chi2
+
+    events = np.asarray(events, dtype=float)
+    exposure = np.asarray(exposure, dtype=float)
+    alpha = 1.0 - level
+    lower = np.where(events > 0, chi2.ppf(alpha / 2, 2 * events) / 2, 0.0)
+    upper = chi2.ppf(1 - alpha / 2, 2 * events + 2) / 2
+    return lower / exposure, upper / exposure
+
+
+def position_against(lower, upper, benchmark):
+    """Where an interval sits relative to a benchmark rate."""
+    lower = np.asarray(lower, dtype=float)
+    upper = np.asarray(upper, dtype=float)
+    return np.where(lower > benchmark, "above",
+                    np.where(upper < benchmark, "below", "overlaps"))
+
+
+def compare_to_market(shell_rates, benchmark=0.012):
+    """Rate per shell against a benchmark rate, as a ratio."""
     frame = pd.DataFrame(
         [{"shell": k, "modelled_rate": v} for k, v in shell_rates.items()]
     )
-    frame["market_rate"] = market_rate
-    frame["ratio"] = frame["modelled_rate"] / market_rate
-    frame["verdict"] = np.where(
-        frame["ratio"] > 1.2,
-        "underpriced",
-        np.where(frame["ratio"] < 0.8, "overpriced", "roughly fair"),
-    )
+    frame["benchmark"] = benchmark
+    frame["ratio"] = frame["modelled_rate"] / benchmark
     return frame.sort_values("ratio", ascending=False)

@@ -43,7 +43,8 @@ logging.basicConfig(level=logging.WARNING, format="  %(levelname)s %(message)s")
 
 EARTH_RADIUS_KM = 6378.137
 MU_EARTH = 398600.4418
-MARKET_RATE = 0.085
+IN_ORBIT_RATE = 0.012
+LAUNCH_RATE = 0.085
 LOADING = 0.4
 PROC = Path("data/processed")
 FIGS = Path("data/figures/satellites")
@@ -185,8 +186,10 @@ def score(altitude_km, launch_date):
         "shell_exposure_years": float(row["exposure_years"]),
         "empirical_rate": float(row["empirical_rate"]),
         "premium": float(row["empirical_rate"]) * (1 + LOADING),
+        "premium_lo": float(row["rate_lo"]) * (1 + LOADING),
+        "premium_hi": float(row["rate_hi"]) * (1 + LOADING),
     })
-    out["vs_market"] = out["premium"] / MARKET_RATE
+    out["vs_in_orbit"] = out["premium"] / IN_ORBIT_RATE
 
     # Relative hazard from the fitted Cox model: this satellite's covariates
     # against the study population's average.
@@ -423,12 +426,18 @@ def main():
                       f"satellite(s) and {risk['shell_events']} failure(s) in this")
                 print("             shell. Treat this rate as indicative, not reliable.")
                 risk["thin_data"] = True
-            kv("Risk-loaded premium", f"{risk['premium']:.2%} of insured value per year")
-            kv("Benchmark (launch-phase)", f"{MARKET_RATE:.1%}")
-            verdict = ("below the 8.5% benchmark" if risk["vs_market"] < 0.8 else
-                       "above the 8.5% benchmark" if risk["vs_market"] > 1.2 else
-                       "close to the 8.5% benchmark")
-            kv("Model vs market", f"{risk['vs_market']:.2f}x - {verdict}")
+            kv("Risk-loaded premium", f"{risk['premium']:.2%} of insured value per year "
+               f"(95% CI {risk['premium_lo']:.2%} to {risk['premium_hi']:.2%})")
+            kv("In-orbit benchmark", f"{IN_ORBIT_RATE:.1%} per year")
+            if risk["premium_lo"] > IN_ORBIT_RATE:
+                where = "interval lies above it"
+            elif risk["premium_hi"] < IN_ORBIT_RATE:
+                where = "interval lies below it"
+            else:
+                where = "interval overlaps it"
+            kv("Rate vs benchmark", f"{risk['vs_in_orbit']:.1f}x - {where}")
+            print("    (Technical rate for a proxy event - abrupt end of maintenance,")
+            print("     treated as a total loss - not a market quote.)")
             kv("Cox relative hazard", f"{risk['relative_hazard']:.3f}x the study average")
             print("    (Relative hazard from the adjusted Cox model: solar flux, age and")
             print("     altitude carry it; density is not significant. The shell rate")
@@ -518,14 +527,17 @@ def _figure(norad, cat, history, daily, activity, detection, risk, altitude):
     ax = axes[1, 1]
     if risk and risk.get("in_study"):
         shells = risk["all_shells"].sort_values("modelled_rate")
-        colors = ["#d62728" if s == risk["shell"] else "#c7c7c7" for s in shells["shell"]]
-        ax.barh(shells["shell"], shells["modelled_rate"] * 100, color=colors)
-        ax.axvline(MARKET_RATE * 100, color="black", linestyle="--",
-                   label=f"Market flat rate {MARKET_RATE:.1%}")
-        ax.set_xlabel("Annual premium (% of insured value)")
+        colors = ["#b4442a" if s == risk["shell"] else "#c7c7c7" for s in shells["shell"]]
+        err = np.vstack([shells["modelled_rate"] - shells["rate_lo"] * (1 + LOADING),
+                         shells["rate_hi"] * (1 + LOADING) - shells["modelled_rate"]]) * 100
+        ax.barh(shells["shell"], shells["modelled_rate"] * 100, color=colors,
+                xerr=err, error_kw={"lw": 1, "capsize": 2, "ecolor": "#555555"})
+        ax.axvline(IN_ORBIT_RATE * 100, color="black", linestyle="--",
+                   label=f"In-orbit renewal {IN_ORBIT_RATE:.1%}")
+        ax.set_xlabel("Annual premium (% of insured value, 95% CI)")
         ax.legend(fontsize=8)
-        ax.set_title(f"d. Price: {risk['premium']:.2%} vs market {MARKET_RATE:.1%}",
-                     fontsize=11, loc="left")
+        ax.set_title(f"d. Technical rate: {risk['premium']:.2%} "
+                     f"(benchmark {IN_ORBIT_RATE:.1%})", fontsize=11, loc="left")
     else:
         ax.text(0.5, 0.5, "no population comparison for this orbit", ha="center",
                 va="center", transform=ax.transAxes)

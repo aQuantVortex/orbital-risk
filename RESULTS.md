@@ -59,23 +59,28 @@ HR 1.40, p = 0.003, with all four covariates in the model.
 
 ## Pricing
 
-Pooled cessation rate: 2.59% per satellite-year.
+Pooled cessation rate: 2.59% per satellite-year (exact Poisson 95% CI 2.06–3.21%).
 
-| Shell | Satellites | Events | Sat-years | Density | Rate | Premium (×1.4) |
-|---|---|---|---|---|---|---|
-| 500–600 km | 23 | 13 | 283 | 9.0 | 4.6% | 6.4% |
-| 600–700 km | 43 | 19 | 362 | 13.8 | 5.2% | 7.3% |
-| 700–800 km | 45 | 11 | 438 | 24.1 | 2.5% | 3.5% |
-| 800–900 km | 41 | 17 | 501 | 23.1 | 3.4% | 4.8% |
-| 900–1000 km | 33 | 7 | 343 | 16.2 | 2.0% | 2.9% |
-| 1000–1200 km | 17 | 8 | 202 | 6.2 | 4.0% | 5.5% |
-| 1200–1500 km | 37 | 7 | 608 | 5.7 | 1.2% | 1.6% |
+| Shell | Satellites | Events | Sat-years | Density | Rate (95% CI) | Premium ×1.4 (95% CI) | vs 1.2% |
+|---|---|---|---|---|---|---|---|
+| 500–600 km | 23 | 13 | 283 | 9.0 | 4.6% (2.4–7.9) | 6.4% (3.4–11.0) | above |
+| 600–700 km | 43 | 19 | 362 | 13.8 | 5.2% (3.2–8.2) | 7.3% (4.4–11.5) | above |
+| 700–800 km | 45 | 11 | 438 | 24.1 | 2.5% (1.3–4.5) | 3.5% (1.8–6.3) | above |
+| 800–900 km | 41 | 17 | 501 | 23.1 | 3.4% (2.0–5.4) | 4.8% (2.8–7.6) | above |
+| 900–1000 km | 33 | 7 | 343 | 16.2 | 2.0% (0.8–4.2) | 2.9% (1.1–5.9) | overlaps |
+| 1000–1200 km | 17 | 8 | 202 | 6.2 | 4.0% (1.7–7.8) | 5.5% (2.4–10.9) | above |
+| 1200–1500 km | 37 | 7 | 608 | 5.7 | 1.2% (0.5–2.4) | 1.6% (0.6–3.3) | overlaps |
 
 400–500 km (3 satellites) and 1500–2000 km (no events) are not priced.
 
-Every shell is below a flat 8.5% launch-phase benchmark. Six of seven shells' raw rates are above current
-annual in-orbit renewal rates of about 1.2%, but the detector counts every abrupt end of maintenance,
-not only insurable failures.
+The benchmark is the annual in-orbit renewal rate of about 1.2%, since the panel has no launch phase. Five of
+seven premium intervals lie entirely above it and two overlap it. The 8.5% launch-phase rate is shown for
+reference only. The extremes (1200–1500 km and 600–700 km) have non-overlapping intervals, so the spread
+across shells is real, but each shell's rate is uncertain by about a factor of two.
+
+These are technical rates for a proxy event, not market prices. The event is abrupt end of maintenance
+(which includes uninsured satellites and operator decisions), every event is treated as a total loss, the
+1.4 loading is assumed, and no credibility weighting is applied.
 
 ## Correction
 

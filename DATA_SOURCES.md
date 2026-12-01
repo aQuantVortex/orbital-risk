@@ -44,6 +44,6 @@ Outputs written by the scripts:
 | `data/processed/real_panel.csv` | The counting-process survival panel (12,793 rows) |
 | `data/processed/real_cox_coefficients.csv` | Adjusted Cox model: coefficients, hazard ratios, 95% CI, p |
 | `data/processed/real_density_adjustment.csv` | Density hazard ratio unadjusted and with controls |
-| `data/processed/real_pricing_comparison.csv` | Per-shell events, exposure, rates and premiums |
+| `data/processed/real_pricing_comparison.csv` | Per-shell events, exposure, rates and premiums with exact 95% intervals |
 | `data/processed/sensitivity_analysis.csv` | Density hazard ratio in each of 16 configurations |
 | `data/processed/detector_validation.csv` | Detector against documented outcomes |

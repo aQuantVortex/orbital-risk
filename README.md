@@ -22,7 +22,8 @@ compare with insurance pricing?
 3. **Models.** Cox proportional hazards (main model), Weibull AFT (absolute rates), logistic regression
    (baseline), with a temporal train/test split, Schoenfeld residual tests and a 16-configuration
    sensitivity analysis.
-4. **Pricing.** Empirical cessation rate per shell × 1.4 loading, compared with market benchmarks.
+4. **Pricing.** Empirical cessation rate per shell × 1.4 loading, with exact Poisson intervals, compared with
+   market benchmarks. These are technical rates for a proxy event, not market prices.
 
 ## Results
 
@@ -35,7 +36,7 @@ compare with insurance pricing?
 | Significant drivers (adjusted) | F10.7 (HR 1.49 per 10 sfu), altitude (HR 0.89 per 100 km), age (HR 0.95 per year) |
 | Concordance | Cox 0.713 (train), 0.515 (2020–26 test); logistic 0.696 |
 | Pooled cessation rate | 2.59% per satellite-year |
-| Shell premiums | 1.6% to 7.3% of insured value per year |
+| Shell technical rates (×1.4) | 1.6% to 7.3% of insured value per year; 5 of 7 intervals above the 1.2% in-orbit rate |
 
 The raw link between crowding and end of maintenance is explained by altitude. Lower shells are both more
 crowded and more expensive to keep in orbit. Debris density adds nothing once altitude is known.
@@ -47,7 +48,7 @@ crowded and more expensive to keep in orbit. Debris density adds nothing once al
 ```bash
 pip install -r requirements.txt
 
-python -m pytest tests -q                    # 53 tests
+python -m pytest tests -q                    # 58 tests
 python scripts/run_real_validation.py        # detector on documented satellites
 python scripts/envisat_case_study.py         # one satellite in detail
 python scripts/run_full_analysis.py          # panel, models, pricing

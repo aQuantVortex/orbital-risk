@@ -37,7 +37,7 @@ What each step shows, and what to say:
 | 3. Space-Track history | Element-set count and span | "**CelesTrak only publishes the current orbit.** The detector needs years of history, so this comes from Space-Track — the same US Space Force catalogue CelesTrak redistributes." |
 | 4. Detector | Baseline, cut-off, verdict, and a bar chart of quarters around any transition | Walk through the bars — you can *see* the drop. |
 | 5. Cross-check | Detector verdict vs CelesTrak's own status code | "An independent check. CelesTrak reports whether it operates; my detector reports whether its orbit is maintained. Here's whether they agree." |
-| 6. Risk and price | Shell, debris density then vs now, empirical rate, premium vs market | Point out any **thin data** warning yourself. |
+| 6. Risk and price | Shell, debris density then vs now, empirical rate, premium with 95% CI vs the 1.2% in-orbit rate | Point out any **thin data** warning yourself. |
 | 7. Outputs | Figure and JSON report paths | Open the figure. |
 
 ### Whatever he picks, the script has an honest answer
@@ -80,7 +80,7 @@ What each step shows, and what to say:
 python -m pytest tests/ -q
 ```
 
-**Output:** `53 passed`
+**Output:** `58 passed`
 
 **Say:** "53 unit tests — 29 on the detector, 24 on the live path using real
 CelesTrak responses. Most check behaviour is correct, but two
@@ -170,8 +170,8 @@ to 0.696. That's a small margin. On post-2020 data it falls to 0.515, which I
 report: the environment changed after 2020."
 
 **Say, at the pricing table:** "The densest shell, 700–800 km at 24.1 objects
-per km, prices at 3.5%, near the bottom. The ordering follows altitude, not
-density."
+per km, has a rate of 3.5%, near the bottom. The ordering follows altitude, not
+density. These are technical rates for a proxy event, with intervals, not market quotes."
 
 ---
 

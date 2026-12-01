@@ -256,7 +256,7 @@ The conditioning matters: a policy is priced on a satellite that has already sur
 
 Premium = expected loss × (1 + risk loading). The loading exists because space losses are **severe and correlated**: one fragmentation event damages many satellites simultaneously, so an insurer's variance far exceeds what independence would imply. That correlation is why capacity leaves the market after a bad year.
 
-Comparison is against a flat 8.5% launch-phase benchmark and against annual in-orbit renewal rates of about 1.2% (see the report for sources).
+Each shell rate carries an exact Poisson 95% interval. The benchmark is the annual in-orbit renewal rate of about 1.2%; a flat 8.5% launch-phase rate is shown for reference only, since the panel has no launch phase (see the report for sources). The result is a technical rate for a proxy event, not a market price: severity, a derived loading and credibility weighting are not modelled.
 
 ---
 

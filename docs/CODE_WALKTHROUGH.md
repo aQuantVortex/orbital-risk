@@ -4,7 +4,7 @@ Every file, what it does, and why it is written the way it is. Read this
 before the viva — if you can explain each section here in your own words you
 can answer anything asked about the implementation.
 
-Total: ~2,900 lines of Python across 8 modules, 8 scripts and 53 tests.
+Total: ~2,900 lines of Python across 8 modules, 8 scripts and 58 tests.
 
 ---
 
@@ -408,7 +408,7 @@ cross-check → risk and price → figure and JSON.
   agrees with an operating code like `X` (extended mission) — the Terra case.
 - `score()` — places the satellite in its shell, reads the empirical cessation
   rate for that shell from `real_pricing_comparison.csv`, loads it ×1.4 into a
-  premium, compares against the 8.5% market midpoint, and computes the Cox
+  premium with its Poisson interval, compares against the 1.2% in-orbit rate, and computes the Cox
   relative hazard from the fitted coefficients. It refuses to price debris or
   rocket bodies, gives no comparison below 400 km, and prints a **thin data**
   warning when the shell had fewer than 10 satellites or 5 events.
@@ -500,3 +500,12 @@ wrong quantity.
 Predicted by a limitation test, then found in real data above 1000 km. The
 test existed *before* the finding, which is why the finding was recognised
 rather than absorbed as signal.
+
+---
+
+## tests/test_pricing.py (5 tests)
+
+Checks the exact Poisson interval used for shell rates: it contains the point
+rate, matches tabulated limits for 7 events, has a zero lower limit when there
+are no events, narrows as exposure grows, and `position_against()` labels an
+interval as above, overlapping or below the benchmark.

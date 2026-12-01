@@ -203,7 +203,7 @@ const front = [
   P("Satellite insurance is priced largely by mission phase and spacecraft heritage, with little adjustment for the orbital environment a satellite occupies. This project tests whether tracked-debris density in low Earth orbit (LEO) predicts the hazard of a satellite losing orbit maintenance, using only public data."),
   P("Because no unbiased public record of satellite failures exists, failure labels were derived from orbital behaviour. A detector tracks the fraction of days on which a satellite's altitude rises, sets a per-satellite baseline, and separates abrupt cessation (probable failure) from gradual wind-down (planned retirement). It classified all four satellites with documented outcomes correctly and dated the loss of Envisat to within seven days."),
   P("Applied to 535 stratified LEO satellites, the detector produced a counting-process panel of 264 satellites, 12,793 satellite-quarters and 83 failure events, with debris density and solar flux as time-varying covariates. Unadjusted, density is associated with higher hazard (HR = 1.035 per object/km, p = 0.003). After adjustment for altitude the association disappears (HR = 0.998, p = 0.90): density and altitude are correlated at r = −0.68, and altitude, solar flux and age carry the explained hazard. The adjusted result holds in 15 of 16 sensitivity configurations, and the single exception points away from the hypothesis."),
-  P("Shell-level cessation rates range from 1.2% to 5.2% per satellite-year (2.59% pooled). Once loaded, every shell prices below a flat 8.5% launch-phase benchmark but above current in-orbit renewal rates, so the conclusion about mispricing depends on which policy is being compared."),
+  P("Shell-level cessation rates range from 1.2% to 5.2% per satellite-year (2.59% pooled, exact 95% CI 2.06–3.21%). After a 40% loading, the 95% intervals of five of the seven priced shells lie entirely above the roughly 1.2% in-orbit renewal rate. Because the event is end of maintenance rather than insured loss, these are technical rates for a proxy event: they rank risk by shell but are not market prices."),
   new Paragraph({ spacing: { after: 160 }, children: [new TextRun({ text: "Keywords: ", bold: true }), new TextRun({ text: "survival analysis, Cox proportional hazards, censoring, space debris, satellite insurance, change detection", italics: true })] }),
   new Paragraph({ children: [new PageBreak()] }),
 ];
@@ -220,7 +220,7 @@ const body = [
   numbered("A failure detector that labels end of orbit maintenance from element-set history, validated against documented outcomes.", "contrib"),
   numbered("A counting-process survival panel with time-varying debris density and solar flux for 264 LEO satellites.", "contrib"),
   numbered("A Cox model with an explicit confounding analysis, a logistic baseline, a 16-configuration sensitivity analysis and a synthetic recovery test.", "contrib"),
-  numbered("Shell-level pricing compared against two market benchmarks, and an open pipeline that runs on any catalogued satellite.", "contrib"),
+  numbered("Shell-level technical rates with exact confidence intervals, compared against market benchmarks, and an open pipeline that runs on any catalogued satellite.", "contrib"),
 
   H1("2. Data"),
   ...table("Data sources", ["Source", "Content", "Access"], [
@@ -275,7 +275,7 @@ const body = [
   H2("3.4 Pricing"),
   P("For shell s with D_s events over E_s satellite-years of exposure,"),
   equation("eq5", 5, 2.7),
-  P("where the loading θ reflects correlated losses: one fragmentation can damage many satellites at once. Shells with fewer than ten satellites or no events are reported but not priced."),
+  P("where the loading θ is an assumed allowance for correlated losses (one fragmentation can damage many satellites at once), not a value derived from expenses or capital. Each rate carries an exact Poisson 95% interval, with lower limit χ²(0.025; 2D)/2E and upper limit χ²(0.975; 2D + 2)/2E, scaled by 1 + θ for the premium. Every event is treated as a total loss, so the premium is a fraction of insured value. Shells with fewer than ten satellites or no events are reported but not priced."),
 
   H1("4. Validation"),
   H2("4.1 Documented outcomes"),
@@ -323,22 +323,28 @@ const body = [
   P("On the training period Cox reaches C = 0.713 against 0.696 for the logistic baseline. This is a small margin; the main value of the survival model is that it handles censoring and time-varying covariates correctly. On 2020–2026 data the Cox model falls to C = 0.515, no better than chance. The post-2020 period differs from the training period in two ways: constellation deployment reshaped the 400–600 km environment, and the 2024 solar maximum was the strongest in two decades. The model does not transfer across that shift."),
   P("The Weibull AFT has shape ρ = 2.48, so hazard rises with age, consistent with propellant depletion and wear-out. Its absolute rates are 2.3–7.2 times the empirical shell rates because duration is measured from study entry rather than launch, so it is not used for pricing."),
   H2("5.6 Pricing"),
-  P("The pooled cessation rate is 2.59% per satellite-year. Table 6 and Figure 7 give the risk-loaded premium for each shell with adequate data. It ranges from 1.6% (1200–1500 km) to 7.3% (600–700 km), and the ordering follows altitude rather than density: the densest shell, 700–800 km at 24.1 objects/km, prices at 3.5%."),
-  ...table("Shell-level cessation rates and premiums", ["Shell", "Satellites", "Events", "Sat-years", "Density", "Rate", "Premium"], [
-    ["500–600 km", "23", "13", "283", "9.0", "4.6%", "6.4%"],
-    ["600–700 km", "43", "19", "362", "13.8", "5.2%", "7.3%"],
-    ["700–800 km", "45", "11", "438", "24.1", "2.5%", "3.5%"],
-    ["800–900 km", "41", "17", "501", "23.1", "3.4%", "4.8%"],
-    ["900–1000 km", "33", "7", "343", "16.2", "2.0%", "2.9%"],
-    ["1000–1200 km", "17", "8", "202", "6.2", "4.0%", "5.5%"],
-    ["1200–1500 km", "37", "7", "608", "5.7", "1.2%", "1.6%"],
-  ], [1700, 1200, 1000, 1300, 1200, 1200, 1426]),
-  P("Every shell falls below a flat 8.5% rate, the midpoint of the launch-phase range used as the project's starting benchmark. The comparison changes against annual in-orbit renewals of about 1.2% [2]: six of the seven shells' raw cessation rates exceed that. The detector, however, counts every abrupt end of maintenance, not only insurable failures, so it overstates insurable loss frequency."),
-  ...figure(path.join(FIG, "fig_pricing.png"), "Risk-loaded annual premium per shell (1.4 × empirical cessation rate) against an 8.5% flat benchmark. Grey figures give median tracked-object density.", 4.8),
+  P("The pooled cessation rate is 2.59% per satellite-year (95% CI 2.06–3.21%). Table 6 and Figure 7 give the risk-loaded rate for each shell with adequate data. Point rates range from 1.6% (1200–1500 km) to 7.3% (600–700 km). The intervals of these two shells do not overlap, so the spread across shells is not a small-sample artefact, but any single shell's rate is uncertain by roughly a factor of two in each direction. The ordering follows altitude rather than density: the densest shell, 700–800 km at 24.1 objects/km, has a rate of 3.5%."),
+  ...table("Shell-level cessation rates and risk-loaded rates, with exact Poisson 95% intervals", ["Shell", "Sats", "Events", "Sat-yrs", "Obj/km", "Rate", "Premium", "vs 1.2%"], [
+    ["500–600 km", "23", "13", "283", "9.0", "4.6 (2.4–7.9)", "6.4 (3.4–11.0)", "above"],
+    ["600–700 km", "43", "19", "362", "13.8", "5.2 (3.2–8.2)", "7.3 (4.4–11.5)", "above"],
+    ["700–800 km", "45", "11", "438", "24.1", "2.5 (1.3–4.5)", "3.5 (1.8–6.3)", "above"],
+    ["800–900 km", "41", "17", "501", "23.1", "3.4 (2.0–5.4)", "4.8 (2.8–7.6)", "above"],
+    ["900–1000 km", "33", "7", "343", "16.2", "2.0 (0.8–4.2)", "2.9 (1.1–5.9)", "overlaps"],
+    ["1000–1200 km", "17", "8", "202", "6.2", "4.0 (1.7–7.8)", "5.5 (2.4–10.9)", "above"],
+    ["1200–1500 km", "37", "7", "608", "5.7", "1.2 (0.5–2.4)", "1.6 (0.6–3.3)", "overlaps"],
+  ], [1450, 700, 850, 900, 1000, 1450, 1550, 1126]),
+  P("Rates and premiums are in % of insured value per year. The last column says whether the premium interval lies entirely above the in-orbit benchmark or overlaps it.", { spacing: { after: 160, line: 260 }, children: runs("*Rates and premiums are in % of insured value per year, with 95% intervals in brackets; Obj/km is median tracked-object density. The last column says whether the premium interval lies entirely above the in-orbit benchmark or overlaps it.*", { size: 20 }) }),
+  P("The relevant benchmark is the annual in-orbit renewal rate of about 1.2% [2], because the panel contains no launch phase. Five of the seven intervals lie entirely above it and two overlap it. A flat 8.5% launch-phase rate, within the quoted range [4], is shown for reference only: every point estimate lies below it, but three intervals extend above it."),
+  ...figure(path.join(FIG, "fig_pricing.png"), "Risk-loaded annual rate per shell (1.4 × empirical cessation rate) with exact Poisson 95% intervals, against the 1.2% in-orbit renewal rate and the 8.5% launch-phase rate (reference). Grey figures give median tracked-object density.", 4.8),
 
   H1("6. Discussion"),
   P("The hypothesis that tracked-debris density shortens satellite life is not supported once altitude is controlled. The unadjusted association is real, but it reflects where crowded shells sit, not crowding itself. The covariates that remain are all tied to drag: lower altitude and higher solar activity increase the propellant cost of staying in orbit, and end of maintenance in this population is dominated by propellant and age. Collision is a rare cause, and the signal used here cannot isolate it."),
-  P("Two consequences follow for pricing. First, a premium differentiated by altitude and solar-cycle phase would track observed risk better than one differentiated by debris counts. Second, whether the market over- or under-charges depends on which policy is compared. Against launch-phase rates the observed hazard is modest; against annual in-orbit renewals it is high, which may explain why so few LEO satellites are insured."),
+  P("For pricing, a premium differentiated by altitude and solar-cycle phase would track observed risk better than one differentiated by debris counts. The shell rates themselves are technical rates for a proxy event, and their excess over the in-orbit benchmark should not be read as market mispricing. Four steps separate them from a price:"),
+  bullet("*Event.* Abrupt end of maintenance includes operator decisions and satellites that were never insured, whereas an insurer pays only on covered losses, so the proxy overstates claim frequency."),
+  bullet("*Severity.* Every event is treated as a total loss; real policies have partial losses, deductibles and limits."),
+  bullet("*Loading.* θ = 0.4 is assumed rather than derived from expenses, cost of capital and the correlation of losses within a portfolio."),
+  bullet("*Credibility.* With 7–19 events per shell, a pricing model would blend each shell's experience with the pooled rate."),
+  P("What the analysis does establish is the relative risk between shells, about 4.6 times from lowest to highest, and the factor to rate on: altitude, not debris density."),
 
   H1("7. Limitations"),
   bullet("*Construct.* The event is abrupt end of maintenance, not insured loss. Retirements that happen to be abrupt are counted as failures."),
@@ -347,11 +353,12 @@ const body = [
   bullet("*Time origin.* Duration starts at study entry, not launch. This biases the Weibull model, and the age coefficient reflects survivor selection."),
   bullet("*Proportional hazards* fails for F10.7 and age. A model with time-varying coefficients would be more faithful."),
   bullet("*Transfer.* Ranking performance does not carry over to the post-2020 regime."),
+  bullet("*Pricing.* Severity, a derived loading and credibility weighting are not modelled; shell rates are technical rates, not quotes."),
   bullet("*Observational data.* No causal claim is made."),
 
   H1("8. Conclusion and Future Work"),
   P("Public tracking data are sufficient to label satellite end of maintenance accurately, and the resulting labels support a well-powered survival analysis. In this population, debris density does not predict end of maintenance once altitude is accounted for; altitude and solar activity do."),
-  P("Future work should test a rarer and more debris-specific event class (fragmentations and anomalies), measure duration from launch, allow time-varying coefficients for solar flux, and compare shell rates with year-by-year market loss data."),
+  P("Future work should test a rarer and more debris-specific event class (fragmentations and anomalies), measure duration from launch, allow time-varying coefficients for solar flux, and replace the proxy event with claims data so that shell rates can be converted into prices."),
 ];
 
 // ---------- references ----------
